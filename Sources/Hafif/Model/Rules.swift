@@ -20,6 +20,20 @@ enum Grouping {
     }
 }
 
+extension Grouping {
+    /// Display name for a background process: the enclosing app's name when it lives inside an .app
+    /// bundle ("/Applications/Cursor.app/…/Cursor Helper" → "Cursor"), otherwise the executable name.
+    static func backgroundName(path: String) -> String {
+        if let r = path.range(of: ".app/") {
+            let appPath = path[..<r.lowerBound]
+            if let slash = appPath.lastIndex(of: "/") { return String(appPath[appPath.index(after: slash)...]) }
+            return String(appPath)
+        }
+        let name = (path as NSString).lastPathComponent
+        return name.isEmpty ? "?" : name
+    }
+}
+
 enum LeakDetector {
     static let minPoints = 30
     static let minMinutes = 20.0

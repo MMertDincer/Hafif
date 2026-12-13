@@ -49,3 +49,15 @@ final class GroupingTests: XCTestCase {
         XCTAssertNil(owner(pid: 906, ppid: 907, parent: [906: 907, 907: 906]))
     }
 }
+
+final class BackgroundNameTests: XCTestCase {
+    func testHelperInsideAppBundleUsesAppName() {
+        XCTAssertEqual(Grouping.backgroundName(path: "/Applications/Cursor.app/Contents/Frameworks/Cursor Helper (Renderer).app/Contents/MacOS/Cursor Helper (Renderer)"), "Cursor")
+    }
+    func testPlainDaemonUsesExecutableName() {
+        XCTAssertEqual(Grouping.backgroundName(path: "/usr/libexec/remoting_me2me_host"), "remoting_me2me_host")
+    }
+    func testEmptyPath() {
+        XCTAssertEqual(Grouping.backgroundName(path: ""), "?")
+    }
+}

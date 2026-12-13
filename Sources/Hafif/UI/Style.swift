@@ -7,7 +7,9 @@ extension View {
     func surface(cornerRadius: CGFloat = 14) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if Settings.shared.useGlass, #available(macOS 26, *) {
-            self.glassEffect(.regular, in: shape)
+            // Glass as a non-hit-testable background: wrapping content in .glassEffect swallowed
+            // all hover events (rows and buttons never saw the pointer).
+            self.background { Color.clear.glassEffect(.regular, in: shape).allowsHitTesting(false) }
         } else {
             self
                 .background(.regularMaterial, in: shape)
@@ -19,7 +21,7 @@ extension View {
     func circleControl(tint: Color? = nil) -> some View {
         if Settings.shared.useGlass, #available(macOS 26, *) {
             self.frame(width: 28, height: 28)
-                .glassEffect(.regular.tint(tint).interactive(), in: Circle())
+                .background { Color.clear.glassEffect(.regular.tint(tint), in: Circle()).allowsHitTesting(false) }
         } else {
             self.frame(width: 26, height: 26)
                 .background(Circle().fill((tint ?? .primary).opacity(tint == nil ? 0.08 : 0.2)))
@@ -73,9 +75,7 @@ struct Tooltip: ViewModifier {
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.primary.opacity(0.12), lineWidth: 0.5))
                         .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
-                        .alignmentGuide(VerticalAlignment.top) { d in placement == .below ? -34 : d.height + 6 }
-                        .alignmentGuide(VerticalAlignment.bottom) { d in d[.top] - 6 }
-                        .alignmentGuide(VerticalAlignment.center) { d in d[.top] - 6 }
+                        .offset(y: placement == .below ? Self.buttonHeight + Self.gap : -(Self.bubbleHeight + Self.gap))
                         .transition(.opacity.combined(with: .scale(scale: 0.92)))
                         .allowsHitTesting(false)
                 }
@@ -93,6 +93,10 @@ struct Tooltip: ViewModifier {
             }
             .onDisappear { pending?.cancel(); visible = false }
     }
+
+    private static let buttonHeight: CGFloat = 28
+    private static let bubbleHeight: CGFloat = 23   // caption line + 2×4 pt padding
+    private static let gap: CGFloat = 6
 
     private var alignment: Alignment {
         switch placement {

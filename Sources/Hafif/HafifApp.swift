@@ -58,6 +58,8 @@ struct HafifApp: App {
             let flags = [g.playingAudio ? "AUDIO" : "", g.usingMic ? "MIC" : "", g.isFrontmost ? "FRONT" : ""].filter { !$0.isEmpty }.joined(separator: ",")
             print(String(format: "%-28@ %9@  %3d procs  cpu %5.1f%%  %@", g.name as NSString, L10n.bytes(g.footprint) as NSString, g.processCount, g.cpuPercent, flags as NSString))
         }
+        print("--- background total \(L10n.bytes(m.backgroundTotal))  wired \(L10n.bytes(s.wired))  compressed \(L10n.bytes(s.compressed))")
+        for b in m.background { print("  \(b.name)  \(L10n.bytes(b.footprint))  \(b.processCount) procs") }
         exit(0)
     }
 }

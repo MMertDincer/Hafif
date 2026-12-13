@@ -17,6 +17,14 @@ struct AppGroup: Identifiable {
     var idleSeconds: TimeInterval = 0
 }
 
+/// Memory used by things that are not Dock apps (daemons, helpers of menu bar tools, …). Shown, never closable.
+struct BackgroundGroup: Identifiable {
+    let id: String
+    let name: String
+    var footprint: UInt64 = 0
+    var processCount: Int = 0
+}
+
 struct Warning: Identifiable, Equatable {
     enum Kind: String { case leak, runaway, swap }
     let id: String              // dedupe key
@@ -31,6 +39,15 @@ final class Monitor {
     private(set) var system = SystemMemorySnapshot()
     private(set) var groups: [AppGroup] = []
     private(set) var warnings: [Warning] = []
+    /// Largest background (non-app) process groups we can read. Root daemons are not readable without
+    /// admin rights, so this list is partial; `backgroundTotal` is the honest remainder instead.
+    private(set) var background: [BackgroundGroup] = []
+
+    /// Everything in "used" that the app list doesn't account for: system, daemons, kernel, compression.
+    var backgroundTotal: UInt64 {
+        let apps = groups.reduce(0) { $0 + $1.footprint }
+        return system.used > apps ? system.used - apps : 0
+    }
 
     /// While the panel is open we sample every 2 s; otherwise every 20 s to stay light.
     var panelVisible = false { didSet { if panelVisible != oldValue { start() } } }
@@ -118,13 +135,15 @@ final class Monitor {
         let bundlePaths: [(prefix: String, pid: pid_t)] = apps.compactMap { a in a.bundleURL.map { ($0.path + "/", a.processIdentifier) } }
 
         var parent: [pid_t: pid_t] = [:]
-        for p in procs { parent[p.pid] = p.ppid }
+        var pathOf: [pid_t: String] = [:]
+        for p in procs { parent[p.pid] = p.ppid; pathOf[p.pid] = p.path }
 
         func owner(of p: ProcSample) -> pid_t? {
             Grouping.owner(pid: p.pid, responsible: p.responsible, ppid: p.ppid, path: p.path,
                            appPids: appPids, parent: parent, bundlePaths: bundlePaths)
         }
 
+        var bg: [String: BackgroundGroup] = [:]
         var byOwner: [pid_t: AppGroup] = [:]
         for a in apps {
             let pid = a.processIdentifier
@@ -145,7 +164,13 @@ final class Monitor {
             }
             trackRunaway(p, cpu: cpu, now: now, stillHigh: &stillHigh)
 
-            guard let o = owner(of: p) else { continue }
+            guard let o = owner(of: p) else {
+                // Group background processes by the process responsible for them (e.g. all Cursor helpers).
+                let name = Grouping.backgroundName(path: pathOf[p.responsible] ?? p.path)
+                bg[name, default: BackgroundGroup(id: name, name: name)].footprint += p.footprint
+                bg[name]?.processCount += 1
+                continue
+            }
             byOwner[o]?.footprint += p.footprint
             byOwner[o]?.cpuPercent += cpu
             byOwner[o]?.processCount += 1
@@ -156,6 +181,7 @@ final class Monitor {
         highCPUSince = highCPUSince.filter { stillHigh.contains($0.key) }
 
         groups = byOwner.values.sorted { $0.footprint > $1.footprint }
+        background = Array(bg.values.sorted { $0.footprint > $1.footprint }.prefix(8))
         updateHistories(now: now)
         checkSwap(now: now)
         warnings.removeAll { now.timeIntervalSince($0.date) > 3600 }

@@ -65,6 +65,16 @@ enum L10n {
         "action.never": ("Bunu asla kapatma", "Never close this"),
         "action.allow": ("Otomatik kapatılabilir", "Allow auto-close"),
 
+        // Background section
+        "bg.title": ("Sistem ve arka plan", "System & background"),
+        "bg.subtitle": ("Kapatılamaz · macOS ve arka plan işlemleri", "Can't be closed · macOS and background tasks"),
+        "bg.kernel": ("macOS çekirdeği", "macOS kernel"),
+        "bg.kernel.sub": ("Sürücüler ve sistem, boşaltılamaz", "Drivers and system, can't be freed"),
+        "bg.compressed": ("Sıkıştırılmış bellek", "Compressed memory"),
+        "bg.compressed.sub": ("macOS'un yer açmak için sıkıştırdığı", "Squeezed by macOS to save space"),
+        "bg.more": ("Diğer sistem işlemleri", "Other system processes"),
+        "bg.more.sub": ("Yönetici izni gerektirenler dahil", "Including ones that need admin rights to read"),
+
         // Tooltips
         "tip.quit": ("%@ uygulamasını kapat (⌘Q gibi, zorlamadan)", "Quit %@ (like ⌘Q, never forced)"),
         "tip.restart": ("%@ uygulamasını kapatıp yeniden aç, belleği boşaltır", "Quit and reopen %@ to free its memory"),

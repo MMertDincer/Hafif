@@ -99,3 +99,79 @@ struct AppIcon: View {
         }
     }
 }
+
+/// Collapsible "System & background" section at the bottom of the app list. Informational only:
+/// no quit/restart buttons and no context menu, because none of this can be closed safely.
+struct BackgroundSection: View {
+    let monitor: Monitor
+    let maxBytes: Double
+    @State private var expanded = false
+    @State private var hovering = false
+
+    var body: some View {
+        let s = monitor.system
+        VStack(spacing: 2) {
+            Button { withAnimation(.snappy(duration: 0.25)) { expanded.toggle() } } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "gearshape.2.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 30, height: 30)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.primary.opacity(0.08)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(t("bg.title")).font(.body.weight(.medium)).lineLimit(1)
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.secondary)
+                                .rotationEffect(.degrees(expanded ? 90 : 0))
+                        }
+                        Text(t("bg.subtitle")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 5) {
+                        Text(L10n.bytes(monitor.backgroundTotal)).font(.callout.weight(.medium)).monospacedDigit()
+                        UsageBar(fraction: Double(monitor.backgroundTotal) / max(maxBytes, 1), color: .gray)
+                            .frame(width: 80)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 7)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.primary.opacity(hovering ? 0.07 : 0)))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hovering = h } }
+
+            if expanded {
+                VStack(spacing: 0) {
+                    let listed = monitor.background.reduce(0) { $0 + $1.footprint }
+                    let fixed = s.wired + s.compressed
+                    let rest = monitor.backgroundTotal > listed + fixed ? monitor.backgroundTotal - listed - fixed : 0
+
+                    subRow(t("bg.kernel"), t("bg.kernel.sub"), s.wired)
+                    subRow(t("bg.compressed"), t("bg.compressed.sub"), s.compressed)
+                    ForEach(monitor.background) { b in
+                        subRow(b.name, t("processes", b.processCount), b.footprint)
+                    }
+                    if rest > 0 { subRow(t("bg.more"), t("bg.more.sub"), rest) }
+                }
+                .padding(.leading, 40)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
+
+    private func subRow(_ title: String, _ sub: String, _ bytes: UInt64) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.callout).lineLimit(1)
+                Text(sub).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Text(L10n.bytes(bytes)).font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+    }
+}

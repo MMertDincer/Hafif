@@ -9,6 +9,7 @@ struct SystemMemorySnapshot {
     var total: UInt64 = ProcessInfo.processInfo.physicalMemory
     var used: UInt64 = 0          // app memory + wired + compressed (Activity Monitor's "Memory Used")
     var compressed: UInt64 = 0
+    var wired: UInt64 = 0         // kernel and drivers; can never be freed by closing apps
     var swapUsed: UInt64 = 0
     var swapTotal: UInt64 = 0
     var pressure: MemoryPressure = .normal
@@ -34,6 +35,7 @@ enum SystemMemory {
             let compressed = UInt64(stats.compressor_page_count)
             snap.used = (appPages + wired + compressed) * page
             snap.compressed = compressed * page
+            snap.wired = wired * page
         }
 
         var swap = xsw_usage()
