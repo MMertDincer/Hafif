@@ -70,8 +70,13 @@ final class Monitor {
 
     init() {
         let now = Date()
-        for app in NSWorkspace.shared.runningApplications { lastActive[app.processIdentifier] = now }
+        let saved = Self.loadLastActive()
+        for app in NSWorkspace.shared.runningApplications {
+            // Keep idle times across Hafif restarts, as long as it's still the same app launch.
+            lastActive[app.processIdentifier] = Self.savedKey(app).flatMap { saved[$0] } ?? now
+        }
         frontPid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+        saveLastActive()
 
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
@@ -90,7 +95,7 @@ final class Monitor {
             while !Task.isCancelled {
                 guard let self else { return }
                 self.sampleNow()
-                let secs: UInt64 = self.panelVisible ? 2 : (Settings.shared.idleSeconds < 60 ? 3 : 20)
+                let secs: UInt64 = self.panelVisible ? 2 : 20
                 try? await Task.sleep(nanoseconds: secs * 1_000_000_000)
             }
         }
@@ -103,6 +108,30 @@ final class Monitor {
         if frontPid != 0 { lastActive[frontPid] = now }
         frontPid = app?.processIdentifier ?? 0
         if frontPid != 0 { lastActive[frontPid] = now }
+        saveLastActive()
+    }
+
+    // MARK: Idle times that survive a Hafif restart
+
+    private static let lastActiveKey = "lastActive"
+
+    /// "bundleID|launch time": the same app launch gets the same key, a relaunch gets a new one.
+    private static func savedKey(_ app: NSRunningApplication) -> String? {
+        guard let id = app.bundleIdentifier, let launched = app.launchDate else { return nil }
+        return "\(id)|\(Int(launched.timeIntervalSince1970))"
+    }
+
+    private static func loadLastActive() -> [String: Date] {
+        (UserDefaults.standard.dictionary(forKey: lastActiveKey) as? [String: Double] ?? [:])
+            .mapValues { Date(timeIntervalSince1970: $0) }
+    }
+
+    private func saveLastActive() {
+        var out: [String: Double] = [:]
+        for app in NSWorkspace.shared.runningApplications {
+            if let key = Self.savedKey(app), let d = lastActive[app.processIdentifier] { out[key] = d.timeIntervalSince1970 }
+        }
+        UserDefaults.standard.set(out, forKey: Self.lastActiveKey)
     }
 
     func idleSeconds(for pid: pid_t) -> TimeInterval {

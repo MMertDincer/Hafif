@@ -25,7 +25,6 @@ enum L10n {
     }
 
     static func duration(_ seconds: TimeInterval) -> String {
-        if seconds < 60 { return t("dur.sec", Int(seconds)) }
         let m = Int(seconds / 60)
         if m < 60 { return t("dur.min", m) }
         let h = m / 60
@@ -54,9 +53,9 @@ enum L10n {
         "status.front": ("Şu an kullanılıyor", "In use now"),
         "status.busy": ("Çalışıyor (%%%.0f CPU)", "Working (%.0f%% CPU)"),
         "status.idle": ("%@ boşta", "Idle %@"),
+        "status.recent": ("Az önce kullanıldı", "Used just now"),
         "status.never": ("Asla kapatılmaz", "Never closed"),
         "processes": ("%d işlem", "%d processes"),
-        "dur.sec": ("%d sn", "%d s"),
         "dur.min": ("%d dk", "%d min"),
         "dur.hour": ("%d sa", "%d h"),
         "dur.day": ("%d gün", "%d d"),
@@ -130,7 +129,6 @@ enum L10n {
         "set.autoclose": ("Otomatik kapatma", "Auto-close"),
         "set.autoclose.on": ("Boşta duran uygulamaları kapat", "Close idle apps"),
         "set.idle": ("Boşta kalma süresi", "Idle time"),
-        "set.idle.test": ("%d sn (test)", "%d s (test)"),
         "set.minmem": ("En az bellek (MB)", "Minimum memory (MB)"),
         "set.pressure": ("Sadece memory pressure varken", "Only under memory pressure"),
         "set.trial.end": ("Deneme haftasını şimdi bitir", "End trial week now"),

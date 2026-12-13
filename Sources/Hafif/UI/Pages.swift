@@ -48,7 +48,7 @@ struct SettingsPage: View {
                             row(t("set.idle")) {
                                 Picker("", selection: $s.idleSeconds) {
                                     ForEach(Settings.idleChoices, id: \.self) { sec in
-                                        Text(sec < 60 ? t("set.idle.test", sec) : L10n.duration(TimeInterval(sec))).tag(sec)
+                                        Text(L10n.duration(TimeInterval(sec))).tag(sec)
                                     }
                                 }
                                 .labelsHidden().fixedSize()

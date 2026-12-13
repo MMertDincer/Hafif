@@ -79,6 +79,8 @@ struct AppRow: View {
                 dot(.green); Text(t("status.front"))
             } else if cpu > 3 {
                 dot(.orange); Text(t("status.busy", cpu))
+            } else if group.idleSeconds < 60 {
+                Text(t("status.recent"))
             } else {
                 Text(t("status.idle", L10n.duration(group.idleSeconds)))
             }

@@ -67,7 +67,7 @@ final class CloseRulesTests: XCTestCase {
         }
     }
 
-    func testTenSecondTestSettingClosesQuickly() {
+    func testIdleThresholdIsInSeconds() {
         var g = idleApp { $0.footprint = 50 * 1_048_576; $0.idleSeconds = 12 }
         XCTAssertEqual(CloseRules.verdict(g, isProtected: false, isPending: false, declinedToday: false,
                                           idleSeconds: 10, minMemoryMB: 0, recentCPU: 0), .close)
