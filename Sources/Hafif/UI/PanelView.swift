@@ -6,6 +6,7 @@ struct PanelView: View {
     let monitor: Monitor
     let closer: AutoCloser
     @State private var page: Page = .overview
+    @State private var hoverGeneration = 0
     private var settings: Settings { .shared }
 
     var body: some View {
@@ -29,6 +30,13 @@ struct PanelView: View {
         .frame(width: 360, height: page == .overview ? nil : 560)
         .fixedSize(horizontal: false, vertical: page == .overview)
         .onAppear { monitor.panelVisible = true }
+        // Views built before the menu bar window becomes key never get hover events (no highlight,
+        // no tooltips). Rebuilding the content once the window is key fixes that.
+        .id(hoverGeneration)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            guard let w = note.object as? NSWindow, w.className.contains("MenuBarExtra") else { return }
+            hoverGeneration += 1
+        }
         .onDisappear { monitor.panelVisible = false; page = .overview }
         .environment(\.locale, L10n.locale)
     }

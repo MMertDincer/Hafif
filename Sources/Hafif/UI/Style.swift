@@ -83,7 +83,9 @@ struct Tooltip: ViewModifier {
                         .fixedSize()
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        // A solid fill, not a material: adding a material view inside the glass menu bar window
+                        // made the whole panel's glass turn more transparent while the bubble was shown.
+                        .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.primary.opacity(0.12), lineWidth: 0.5))
                         .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
                         .offset(y: placement == .below ? Self.buttonHeight + Self.gap : -(Self.bubbleHeight + Self.gap))

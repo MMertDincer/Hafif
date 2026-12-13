@@ -97,6 +97,8 @@ final class Monitor {
     }
 
     private func activated(_ app: NSRunningApplication?) {
+        // Opening Hafif's own panel activates Hafif; that must not start the idle clock of the app in use.
+        if app?.processIdentifier == getpid() { return }
         let now = Date()
         if frontPid != 0 { lastActive[frontPid] = now }
         frontPid = app?.processIdentifier ?? 0
