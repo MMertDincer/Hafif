@@ -6,60 +6,66 @@ import ServiceManagement
 struct SettingsPage: View {
     @Binding var page: Page
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    private var s: Settings { .shared }
 
     var body: some View {
         @Bindable var s = Settings.shared
         VStack(spacing: 0) {
             PageHeader(title: t("set.title"), page: $page)
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 14) {
                     section(t("set.general")) {
-                        Picker(t("set.language"), selection: $s.language) {
-                            Text(t("set.lang.system")).tag(AppLanguage.system)
-                            Text("Türkçe").tag(AppLanguage.tr)
-                            Text("English").tag(AppLanguage.en)
-                        }
-                        Picker(t("set.design"), selection: $s.design) {
-                            Text(t("set.design.auto")).tag(DesignStyle.automatic)
-                            Text(t("set.design.classic")).tag(DesignStyle.classic)
-                        }
-                        Text(t("set.design.note")).font(.caption).foregroundStyle(.secondary)
-                        Toggle(t("set.percent"), isOn: $s.showPercentInMenuBar)
-                        Toggle(t("set.login"), isOn: $launchAtLogin)
-                            .onChange(of: launchAtLogin) { _, on in
-                                do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
-                                catch { launchAtLogin = SMAppService.mainApp.status == .enabled }
+                        row(t("set.language")) {
+                            Picker("", selection: $s.language) {
+                                Text(t("set.lang.system")).tag(AppLanguage.system)
+                                Text("Türkçe").tag(AppLanguage.tr)
+                                Text("English").tag(AppLanguage.en)
                             }
+                            .labelsHidden().fixedSize()
+                        }
+                        row(t("set.design"), note: t("set.design.note")) {
+                            Picker("", selection: $s.design) {
+                                Text(t("set.design.auto")).tag(DesignStyle.automatic)
+                                Text(t("set.design.classic")).tag(DesignStyle.classic)
+                            }
+                            .labelsHidden().fixedSize()
+                        }
+                        toggle(t("set.percent"), $s.showPercentInMenuBar)
+                        row(t("set.login")) {
+                            Toggle("", isOn: $launchAtLogin).labelsHidden()
+                                .onChange(of: launchAtLogin) { _, on in
+                                    do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
+                                    catch { launchAtLogin = SMAppService.mainApp.status == .enabled }
+                                }
+                        }
                     }
 
-                    section(t("set.autoclose")) {
-                        Toggle(t("set.autoclose.on"), isOn: $s.autoClose)
-                        Stepper(t("set.idle", s.idleMinutes), value: $s.idleMinutes, in: 10...480, step: 10)
-                        Stepper(t("set.minmem", s.minMemoryMB), value: $s.minMemoryMB, in: 0...4000, step: 100)
-                        Toggle(t("set.pressure"), isOn: $s.onlyUnderPressure)
-                        if s.inTrial {
-                            HStack {
-                                Text(t("set.trial.left", s.trialDaysLeft)).font(.caption)
-                                Spacer()
-                                Button(t("set.trial.end")) { s.trialEndedEarly = true }.controlSize(.small)
+                    section(t("set.autoclose"), footer: t("set.protect.note")) {
+                        toggle(t("set.autoclose.on"), $s.autoClose)
+                        Group {
+                            row(t("set.idle", s.idleMinutes)) {
+                                Stepper("", value: $s.idleMinutes, in: 10...480, step: 10).labelsHidden()
                             }
-                        } else {
-                            Text(t("set.trial.over")).font(.caption).foregroundStyle(.secondary)
+                            row(t("set.minmem", s.minMemoryMB)) {
+                                Stepper("", value: $s.minMemoryMB, in: 0...4000, step: 100).labelsHidden()
+                            }
+                            toggle(t("set.pressure"), $s.onlyUnderPressure)
+                            if s.inTrial {
+                                row(t("set.trial.left", s.trialDaysLeft)) {
+                                    Button(t("set.trial.end")) { s.trialEndedEarly = true }
+                                }
+                            } else {
+                                Text(t("set.trial.over")).foregroundStyle(.secondary)
+                            }
                         }
-                        Text(t("set.protect.note")).font(.caption).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        .disabled(!s.autoClose)
                     }
-                    .disabled(false)
 
                     section(t("set.excluded")) {
                         if s.excluded.isEmpty {
-                            Text(t("set.excluded.empty")).font(.caption).foregroundStyle(.secondary)
+                            Text(t("set.excluded.empty")).foregroundStyle(.secondary)
                         }
                         ForEach(s.excluded, id: \.self) { id in
-                            HStack {
-                                Text(appName(for: id)).lineLimit(1)
-                                Spacer()
+                            row(appName(for: id)) {
                                 Button { s.toggleExcluded(id) } label: { Image(systemName: "minus.circle.fill") }
                                     .buttonStyle(.plain).foregroundStyle(.secondary)
                             }
@@ -67,33 +73,75 @@ struct SettingsPage: View {
                     }
 
                     section(t("set.alerts")) {
-                        Toggle(t("set.alert.leak"), isOn: $s.leakAlerts)
-                        Toggle(t("set.alert.runaway"), isOn: $s.runawayAlerts)
-                        Toggle(t("set.alert.swap"), isOn: $s.swapAlerts)
-                        Stepper(t("set.swap.threshold", s.swapThresholdGB), value: $s.swapThresholdGB, in: 1...20, step: 1)
-                            .disabled(!s.swapAlerts)
+                        toggle(t("set.alert.leak"), $s.leakAlerts)
+                        toggle(t("set.alert.runaway"), $s.runawayAlerts)
+                        toggle(t("set.alert.swap"), $s.swapAlerts)
+                        row(t("set.swap.threshold", s.swapThresholdGB)) {
+                            Stepper("", value: $s.swapThresholdGB, in: 1...20, step: 1).labelsHidden()
+                        }
+                        .disabled(!s.swapAlerts)
                     }
                 }
+                .font(.callout)
                 .toggleStyle(.switch)
                 .controlSize(.small)
+                .padding(.bottom, 4)
             }
             .scrollIndicators(.never)
         }
     }
 
-    private func section<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 8) { content() }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .surface(cornerRadius: 14)
+    // MARK: building blocks
+
+    private func section<C: View>(_ title: String, footer: String? = nil, @ViewBuilder content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.subheadline.weight(.semibold)).padding(.leading, 4)
+            VStack(alignment: .leading, spacing: 0) {
+                _VariadicView.Tree(DividedLayout()) { content() }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .surface(cornerRadius: 14)
+            if let footer {
+                Text(footer).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
         }
+    }
+
+    private func row<C: View>(_ label: String, note: String? = nil, @ViewBuilder control: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text(label).lineLimit(1)
+                Spacer(minLength: 8)
+                control()
+            }
+            if let note { Text(note).font(.caption2).foregroundStyle(.secondary) }
+        }
+        .padding(.vertical, 7)
+    }
+
+    private func toggle(_ label: String, _ binding: Binding<Bool>) -> some View {
+        row(label) { Toggle("", isOn: binding).labelsHidden() }
     }
 
     private func appName(for bundleID: String) -> String {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+    }
+}
+
+/// Puts a thin divider between the rows of a settings section, like System Settings.
+private struct DividedLayout: _VariadicView_MultiViewRoot {
+    @ViewBuilder
+    func body(children: _VariadicView.Children) -> some View {
+        let last = children.last?.id
+        ForEach(children) { child in
+            child
+            if child.id != last { Divider().opacity(0.6) }
+        }
     }
 }
 

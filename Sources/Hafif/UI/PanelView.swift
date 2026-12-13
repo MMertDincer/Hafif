@@ -43,19 +43,15 @@ struct PageHeader: View {
     var trailing: AnyView? = nil
 
     var body: some View {
-        HStack {
-            Button { page = back } label: {
-                Label(t(back == .overview ? "overview" : "back"), systemImage: "chevron.left")
-                    .labelStyle(.titleAndIcon)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.tint)
-            Spacer()
+        ZStack {
             Text(title).font(.headline)
-            Spacer()
-            if let trailing { trailing } else { Color.clear.frame(width: 60, height: 1) }
+            HStack {
+                IconButton(systemName: "chevron.left", help: t(back == .overview ? "overview" : "back")) { page = back }
+                Spacer()
+                if let trailing { trailing }
+            }
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, 10)
     }
 }
 
