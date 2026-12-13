@@ -27,10 +27,10 @@ final class AutoCloser {
 
     init(monitor: Monitor) { self.monitor = monitor }
 
-    /// Called after every sample; actually evaluates at most once a minute.
+    /// Called after every sample; evaluates at most once a minute (every few seconds with the 10 s test setting).
     func tick() {
         let now = Date()
-        guard now.timeIntervalSince(lastRun) >= 60 else { return }
+        guard now.timeIntervalSince(lastRun) >= (settings.idleSeconds < 60 ? 2 : 60) else { return }
         lastRun = now
         declinedToday = declinedToday.filter { Calendar.current.isDateInToday($0.value) }
 
@@ -62,7 +62,7 @@ final class AutoCloser {
     func verdict(_ g: AppGroup) -> CloseVerdict {
         CloseRules.verdict(g, isProtected: isProtected(g), isPending: pending.contains(g.pid),
                            declinedToday: g.bundleID.map { declinedToday[$0] != nil } ?? false,
-                           idleMinutes: settings.idleMinutes, minMemoryMB: settings.minMemoryMB,
+                           idleSeconds: settings.idleSeconds, minMemoryMB: settings.minMemoryMB,
                            recentCPU: monitor.recentCPU(g.id))
     }
 

@@ -42,8 +42,13 @@ struct SettingsPage: View {
                     section(t("set.autoclose"), footer: t("set.protect.note")) {
                         toggle(t("set.autoclose.on"), $s.autoClose)
                         Group {
-                            row(t("set.idle", s.idleMinutes)) {
-                                Stepper("", value: $s.idleMinutes, in: 10...480, step: 10).labelsHidden()
+                            row(t("set.idle")) {
+                                Picker("", selection: $s.idleSeconds) {
+                                    ForEach(Settings.idleChoices, id: \.self) { sec in
+                                        Text(sec < 60 ? t("set.idle.test", sec) : L10n.duration(TimeInterval(sec))).tag(sec)
+                                    }
+                                }
+                                .labelsHidden().fixedSize()
                             }
                             row(t("set.minmem", s.minMemoryMB)) {
                                 Stepper("", value: $s.minMemoryMB, in: 0...4000, step: 100).labelsHidden()
@@ -53,8 +58,6 @@ struct SettingsPage: View {
                                 row(t("set.trial.left", s.trialDaysLeft)) {
                                     Button(t("set.trial.end")) { s.trialEndedEarly = true }
                                 }
-                            } else {
-                                Text(t("set.trial.over")).foregroundStyle(.secondary)
                             }
                         }
                         .disabled(!s.autoClose)

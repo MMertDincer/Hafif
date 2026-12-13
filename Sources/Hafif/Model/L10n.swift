@@ -25,6 +25,7 @@ enum L10n {
     }
 
     static func duration(_ seconds: TimeInterval) -> String {
+        if seconds < 60 { return t("dur.sec", Int(seconds)) }
         let m = Int(seconds / 60)
         if m < 60 { return t("dur.min", m) }
         let h = m / 60
@@ -55,6 +56,7 @@ enum L10n {
         "status.idle": ("%@ boşta", "Idle %@"),
         "status.never": ("Asla kapatılmaz", "Never closed"),
         "processes": ("%d işlem", "%d processes"),
+        "dur.sec": ("%d sn", "%d s"),
         "dur.min": ("%d dk", "%d min"),
         "dur.hour": ("%d sa", "%d h"),
         "dur.day": ("%d gün", "%d d"),
@@ -126,12 +128,12 @@ enum L10n {
         "set.login": ("Girişte başlat", "Launch at login"),
         "set.autoclose": ("Otomatik kapatma", "Auto-close"),
         "set.autoclose.on": ("Boşta duran uygulamaları kapat", "Close idle apps"),
-        "set.idle": ("Boşta kalma süresi: %d dk", "Idle time: %d min"),
+        "set.idle": ("Boşta kalma süresi", "Idle time"),
+        "set.idle.test": ("%d sn (test)", "%d s (test)"),
         "set.minmem": ("En az bellek: %d MB", "Minimum memory: %d MB"),
         "set.pressure": ("Sadece bellek baskısı varken", "Only under memory pressure"),
         "set.trial.end": ("Deneme haftasını şimdi bitir", "End trial week now"),
         "set.trial.left": ("Deneme haftası: %d gün kaldı", "Trial week: %d days left"),
-        "set.trial.over": ("Deneme haftası bitti, otomatik kapatma etkin.", "Trial is over; auto-close is active."),
         "set.protect.note": ("Ses çalan, mikrofon kullanan, işlemci kullanan ya da aşağıdaki listede bulunan uygulamalara dokunulmaz. Uygulamalar asla zorla kapatılmaz: kaydedilmemiş belge için \"Kaydet?\" diye sorarsa Hafif geri çekilir ve o gün tekrar denemez.", "Apps playing audio, using the mic, doing work, or on the list below are left alone. Apps are never force-quit: if one asks \"Save changes?\", Hafif backs off and won't retry that day."),
         "set.excluded": ("Asla kapatılmayanlar", "Never closed"),
         "set.excluded.empty": ("Liste boş. Bir uygulamaya sağ tıklayıp ekleyebilirsin.", "Empty. Right-click an app to add it."),

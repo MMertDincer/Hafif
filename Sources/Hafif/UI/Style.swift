@@ -3,13 +3,17 @@ import SwiftUI
 /// The two designs live here. On macOS 26+ (and design = automatic) surfaces use Liquid Glass;
 /// otherwise they fall back to the classic translucent material look of macOS 14/15.
 extension View {
+    /// Glass design: the menu bar panel itself is already Liquid Glass on macOS 26, so cards inside it are
+    /// drawn as light translucent layers with a glass-like edge. Real `.glassEffect` views are not used
+    /// inside the panel: in the menu bar window they stopped every hover and tooltip from firing
+    /// (the same code hovered fine in a normal window and in the classic design).
     @ViewBuilder
     func surface(cornerRadius: CGFloat = 14) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if Settings.shared.useGlass, #available(macOS 26, *) {
-            // Glass as a non-hit-testable background: wrapping content in .glassEffect swallowed
-            // all hover events (rows and buttons never saw the pointer).
-            self.background { Color.clear.glassEffect(.regular, in: shape).allowsHitTesting(false) }
+        if Settings.shared.useGlass {
+            self
+                .background(shape.fill(.white.opacity(0.07)))
+                .overlay(shape.strokeBorder(GlassEdge.gradient, lineWidth: 0.75).allowsHitTesting(false))
         } else {
             self
                 .background(.regularMaterial, in: shape)
@@ -19,14 +23,21 @@ extension View {
 
     @ViewBuilder
     func circleControl(tint: Color? = nil) -> some View {
-        if Settings.shared.useGlass, #available(macOS 26, *) {
+        if Settings.shared.useGlass {
             self.frame(width: 28, height: 28)
-                .background { Color.clear.glassEffect(.regular.tint(tint), in: Circle()).allowsHitTesting(false) }
+                .background(Circle().fill((tint ?? .white).opacity(tint == nil ? 0.09 : 0.25)))
+                .overlay(Circle().strokeBorder(GlassEdge.gradient, lineWidth: 0.75).allowsHitTesting(false))
         } else {
             self.frame(width: 26, height: 26)
                 .background(Circle().fill((tint ?? .primary).opacity(tint == nil ? 0.08 : 0.2)))
         }
     }
+}
+
+/// Light catching the top edge and fading toward the bottom, like a Liquid Glass rim.
+enum GlassEdge {
+    static let gradient = LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0.06), .white.opacity(0.14)],
+                                         startPoint: .top, endPoint: .bottom)
 }
 
 /// Subtle hover feedback for custom buttons: a soft highlight plus a tiny lift, animated.
@@ -131,6 +142,7 @@ struct IconButton: View {
                 .hoverHighlight(Circle(), scale: 1.1)
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
         .tooltip(help, placement: tip)
     }
 }
@@ -158,6 +170,7 @@ struct PillButton: View {
             .hoverHighlight(Capsule(), scale: 1.04)
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
     }
 }
 

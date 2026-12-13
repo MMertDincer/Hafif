@@ -74,14 +74,14 @@ enum CloseRules {
     static let busyCPU = 3.0
 
     static func verdict(_ g: AppGroup, isProtected: Bool, isPending: Bool, declinedToday: Bool,
-                        idleMinutes: Int, minMemoryMB: Int, recentCPU: Double) -> CloseVerdict {
+                        idleSeconds: Int, minMemoryMB: Int, recentCPU: Double) -> CloseVerdict {
         if isProtected { return .protected }
         if g.isFrontmost { return .frontmost }
         if g.usingMic { return .usingMic }
         if g.playingAudio { return .playingAudio }
         if isPending { return .pending }
         if declinedToday { return .declinedToday }
-        if g.idleSeconds < Double(idleMinutes) * 60 { return .notIdleLongEnough }
+        if g.idleSeconds < Double(idleSeconds) { return .notIdleLongEnough }
         if g.footprint < UInt64(minMemoryMB) * 1_048_576 { return .tooSmall }
         if recentCPU > busyCPU { return .busy }
         return .close

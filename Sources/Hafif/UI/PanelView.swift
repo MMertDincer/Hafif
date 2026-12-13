@@ -185,11 +185,7 @@ struct Footer: View {
                         Text(t("trial.banner", settings.trialDaysLeft)).fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles").foregroundStyle(.green).frame(width: 16)
-                    let today = log.todayClosed
-                    Text(today.count == 0 ? t("today.none") : t("today.stats", today.count, L10n.bytes(today.bytes)))
-                }
+                TodayButton(page: $page)
                 Divider()
                 HStack(spacing: 8) {
                     Image(systemName: "pause.circle").frame(width: 16)
@@ -218,5 +214,30 @@ struct Footer: View {
         .padding(.horizontal, 12)
         .padding(.top, 2)
         .padding(.bottom, 12)
+    }
+}
+
+/// "Today: N closed" line; tapping it opens the activity log.
+private struct TodayButton: View {
+    @Binding var page: Page
+    @State private var hovering = false
+
+    var body: some View {
+        let today = ActivityLog.shared.todayClosed
+        Button { page = .log } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles").foregroundStyle(.green).frame(width: 16)
+                Text(today.count == 0 ? t("today.none") : t("today.stats", today.count, L10n.bytes(today.bytes)))
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                    .opacity(hovering ? 1 : 0.5)
+            }
+            .padding(.vertical, 4).padding(.horizontal, 6)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.primary.opacity(hovering ? 0.08 : 0)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, -6).padding(.vertical, -4)
+        .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hovering = h } }
     }
 }

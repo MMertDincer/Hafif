@@ -14,7 +14,7 @@ final class CloseRulesTests: XCTestCase {
     private func verdict(_ g: AppGroup, protected: Bool = false, pending: Bool = false, declined: Bool = false,
                          cpu: Double = 0) -> CloseVerdict {
         CloseRules.verdict(g, isProtected: protected, isPending: pending, declinedToday: declined,
-                           idleMinutes: 60, minMemoryMB: 300, recentCPU: cpu)
+                           idleSeconds: 3600, minMemoryMB: 300, recentCPU: cpu)
     }
 
     func testIdleHeavyAppIsClosed() {
@@ -65,5 +65,14 @@ final class CloseRulesTests: XCTestCase {
         for id in ["com.apple.finder", "com.apple.Terminal", "com.googlecode.iterm2", "us.zoom.xos"] {
             XCTAssertTrue(AutoCloser.builtInProtected.contains(id), id)
         }
+    }
+
+    func testTenSecondTestSettingClosesQuickly() {
+        var g = idleApp { $0.footprint = 50 * 1_048_576; $0.idleSeconds = 12 }
+        XCTAssertEqual(CloseRules.verdict(g, isProtected: false, isPending: false, declinedToday: false,
+                                          idleSeconds: 10, minMemoryMB: 0, recentCPU: 0), .close)
+        g.idleSeconds = 8
+        XCTAssertEqual(CloseRules.verdict(g, isProtected: false, isPending: false, declinedToday: false,
+                                          idleSeconds: 10, minMemoryMB: 0, recentCPU: 0), .notIdleLongEnough)
     }
 }

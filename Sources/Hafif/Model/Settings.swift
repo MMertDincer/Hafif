@@ -19,7 +19,9 @@ final class Settings {
     var language: AppLanguage { didSet { d.set(language.rawValue, forKey: "language") } }
     var design: DesignStyle { didSet { d.set(design.rawValue, forKey: "design") } }
     var autoClose: Bool { didSet { d.set(autoClose, forKey: "autoClose") } }
-    var idleMinutes: Int { didSet { d.set(idleMinutes, forKey: "idleMinutes") } }
+    /// How long an app must sit unused before it may be closed. 10 s exists only for trying the feature out.
+    var idleSeconds: Int { didSet { d.set(idleSeconds, forKey: "idleSeconds") } }
+    static let idleChoices = [10, 15 * 60, 30 * 60, 45 * 60, 3600, 2 * 3600, 3 * 3600, 4 * 3600, 8 * 3600]
     var minMemoryMB: Int { didSet { d.set(minMemoryMB, forKey: "minMemoryMB") } }
     var onlyUnderPressure: Bool { didSet { d.set(onlyUnderPressure, forKey: "onlyUnderPressure") } }
     var excluded: [String] { didSet { d.set(excluded, forKey: "excluded") } }
@@ -52,7 +54,8 @@ final class Settings {
         language = AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .system
         design = DesignStyle(rawValue: d.string(forKey: "design") ?? "") ?? .automatic
         autoClose = d.bool(forKey: "autoClose")
-        idleMinutes = d.integer(forKey: "idleMinutes")
+        // Older builds stored minutes under "idleMinutes".
+        idleSeconds = d.object(forKey: "idleSeconds") as? Int ?? d.integer(forKey: "idleMinutes") * 60
         minMemoryMB = d.integer(forKey: "minMemoryMB")
         onlyUnderPressure = d.bool(forKey: "onlyUnderPressure")
         excluded = d.stringArray(forKey: "excluded") ?? []

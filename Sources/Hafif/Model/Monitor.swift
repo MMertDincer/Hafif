@@ -90,7 +90,7 @@ final class Monitor {
             while !Task.isCancelled {
                 guard let self else { return }
                 self.sampleNow()
-                let secs: UInt64 = self.panelVisible ? 2 : 20
+                let secs: UInt64 = self.panelVisible ? 2 : (Settings.shared.idleSeconds < 60 ? 3 : 20)
                 try? await Task.sleep(nanoseconds: secs * 1_000_000_000)
             }
         }
