@@ -1,0 +1,130 @@
+import Foundation
+
+/// Tiny in-code string table so the language can be switched inside the app without a restart.
+/// Reading `Settings.shared.resolvedLanguage` inside a SwiftUI body makes the view refresh on change.
+func t(_ key: String, _ args: CVarArg...) -> String {
+    let lang = Settings.shared.resolvedLanguage
+    let pair = L10n.table[key]
+    let format = (lang == .tr ? pair?.tr : pair?.en) ?? key
+    return args.isEmpty ? format : String(format: format, locale: L10n.locale, arguments: args)
+}
+
+enum L10n {
+    static var locale: Locale { Locale(identifier: Settings.shared.resolvedLanguage == .tr ? "tr_TR" : "en_US") }
+
+    static func bytes(_ b: UInt64) -> String {
+        let gb = Double(b) / 1_073_741_824
+        if gb >= 1 { return String(format: "%.1f GB", locale: locale, gb) }
+        let mb = Double(b) / 1_048_576
+        return String(format: "%.0f MB", locale: locale, mb)
+    }
+
+    static func percent(_ fraction: Double) -> String {
+        let n = Int((fraction * 100).rounded())
+        return Settings.shared.resolvedLanguage == .tr ? "%\(n)" : "\(n)%"
+    }
+
+    static func duration(_ seconds: TimeInterval) -> String {
+        let m = Int(seconds / 60)
+        if m < 60 { return t("dur.min", m) }
+        let h = m / 60
+        if h < 24 { return t("dur.hour", h) }
+        return t("dur.day", h / 24)
+    }
+
+    static let table: [String: (tr: String, en: String)] = [
+        // Overview
+        "pressure.normal": ("Bellek baskısı normal", "Memory pressure normal"),
+        "pressure.warning": ("Bellek baskısı yüksek", "Memory pressure elevated"),
+        "pressure.critical": ("Bellek baskısı kritik", "Memory pressure critical"),
+        "used.of": ("%@ / %@ kullanımda", "%@ of %@ in use"),
+        "swap": ("Takas: %@", "Swap: %@"),
+        "compressed": ("Sıkıştırılmış: %@", "Compressed: %@"),
+        "overview": ("Genel Bakış", "Overview"),
+        "apps": ("Uygulamalar", "Apps"),
+        "top.apps": ("En çok kullananlar", "Top apps"),
+        "all.apps": ("Tüm uygulamalar", "All apps"),
+        "warnings": ("Uyarılar", "Warnings"),
+
+        // Row status
+        "status.audio": ("Ses çalıyor", "Playing audio"),
+        "status.mic": ("Mikrofon kullanıyor", "Using microphone"),
+        "status.front": ("Şu an kullanılıyor", "In use now"),
+        "status.busy": ("Çalışıyor (%%%.0f CPU)", "Working (%.0f%% CPU)"),
+        "status.idle": ("%@ boşta", "Idle %@"),
+        "status.never": ("Asla kapatılmaz", "Never closed"),
+        "processes": ("%d işlem", "%d processes"),
+        "dur.min": ("%d dk", "%d min"),
+        "dur.hour": ("%d sa", "%d h"),
+        "dur.day": ("%d gün", "%d d"),
+
+        // Row actions
+        "action.quit": ("Kapat", "Quit"),
+        "action.restart": ("Yeniden başlat", "Restart"),
+        "action.never": ("Bunu asla kapatma", "Never close this"),
+        "action.allow": ("Otomatik kapatılabilir", "Allow auto-close"),
+
+        // Footer
+        "today.stats": ("Bugün: %d kapatıldı, %@ boşaltıldı", "Today: %d closed, %@ freed"),
+        "today.none": ("Bugün henüz bir şey kapatılmadı", "Nothing closed today yet"),
+        "pause.today": ("Bugün hiçbir şeyi kapatma", "Don't close anything today"),
+        "trial.banner": ("Deneme haftası: %d gün kaldı. Sadece kaydediyor, hiçbir şeyi kapatmıyor.", "Trial week: %d days left. Only recording, closing nothing."),
+        "settings": ("Ayarlar…", "Settings…"),
+        "log": ("Kayıt", "Log"),
+        "about": ("Hakkında", "About"),
+        "quit.app": ("Hafif'ten çık", "Quit Hafif"),
+        "back": ("Geri", "Back"),
+
+        // Warnings
+        "warn.leak": ("%@ sürekli büyüyor: son %d dakikada +%@. Bellek sızıntısı olabilir.", "%1$@ keeps growing: +%3$@ in %2$d min. Possible memory leak."),
+        "warn.runaway": ("%@ %d dakikadır %%%.0f CPU kullanıyor.", "%1$@ has used %3$.0f%% CPU for %2$d min."),
+        "warn.swap": ("Takas kullanımı yüksek: %@. Mac yavaşlayabilir.", "Swap usage is high: %@. Your Mac may slow down."),
+        "warn.title.leak": ("Olası bellek sızıntısı", "Possible memory leak"),
+        "warn.title.runaway": ("Kontrolden çıkan işlem", "Runaway process"),
+        "warn.title.swap": ("Yüksek takas", "High swap"),
+
+        // Log
+        "log.title": ("Kayıt", "Log"),
+        "log.empty": ("Henüz kayıt yok.", "Nothing logged yet."),
+        "log.closed": ("Kapatıldı", "Closed"),
+        "log.manual": ("Elle kapatıldı", "Closed by you"),
+        "log.would": ("Kapatırdım (deneme)", "Would close (trial)"),
+        "log.declined": ("Kapanmayı reddetti", "Declined to quit"),
+        "log.warning": ("Uyarı", "Warning"),
+        "log.idle.reason": ("%@ boştaydı, %@ kullanıyordu", "idle %@, using %@"),
+        "log.declined.reason": ("Muhtemelen kaydedilmemiş belge var. Bugün tekrar denenmeyecek.", "Probably has unsaved work. Won't retry today."),
+        "log.clear": ("Temizle", "Clear"),
+
+        // Settings
+        "set.title": ("Ayarlar", "Settings"),
+        "set.general": ("Genel", "General"),
+        "set.language": ("Dil", "Language"),
+        "set.lang.system": ("Sistem", "System"),
+        "set.design": ("Görünüm", "Design"),
+        "set.design.auto": ("Otomatik (Liquid Glass)", "Automatic (Liquid Glass)"),
+        "set.design.classic": ("Klasik", "Classic"),
+        "set.design.note": ("Liquid Glass macOS 26 ve sonrasında kullanılır.", "Liquid Glass is used on macOS 26 and later."),
+        "set.percent": ("Menü çubuğunda yüzdeyi göster", "Show percentage in menu bar"),
+        "set.login": ("Girişte başlat", "Launch at login"),
+        "set.autoclose": ("Otomatik kapatma", "Auto-close"),
+        "set.autoclose.on": ("Boşta duran uygulamaları kapat", "Close idle apps"),
+        "set.idle": ("Boşta kalma süresi: %d dk", "Idle time: %d min"),
+        "set.minmem": ("En az bellek: %d MB", "Minimum memory: %d MB"),
+        "set.pressure": ("Sadece bellek baskısı varken", "Only under memory pressure"),
+        "set.trial.end": ("Deneme haftasını şimdi bitir", "End trial week now"),
+        "set.trial.left": ("Deneme haftası: %d gün kaldı", "Trial week: %d days left"),
+        "set.trial.over": ("Deneme haftası bitti, otomatik kapatma etkin.", "Trial is over; auto-close is active."),
+        "set.protect.note": ("Ses çalan, mikrofon kullanan, işlemci kullanan, kaydedilmemiş belgesi olan ya da aşağıdaki listede bulunan uygulamalara dokunulmaz. Uygulamalar asla zorla kapatılmaz.", "Apps playing audio, using the mic, doing work, with unsaved documents, or on the list below are left alone. Apps are never force-quit."),
+        "set.excluded": ("Asla kapatılmayanlar", "Never closed"),
+        "set.excluded.empty": ("Liste boş. Bir uygulamaya sağ tıklayıp ekleyebilirsin.", "Empty. Right-click an app to add it."),
+        "set.alerts": ("Uyarılar", "Alerts"),
+        "set.alert.leak": ("Bellek sızıntısı uyarısı", "Memory leak alerts"),
+        "set.alert.runaway": ("Kontrolden çıkan işlem uyarısı", "Runaway process alerts"),
+        "set.alert.swap": ("Yüksek takas uyarısı", "High swap alerts"),
+        "set.swap.threshold": ("Takas eşiği: %.0f GB", "Swap threshold: %.0f GB"),
+
+        // About
+        "about.text": ("Hafif, her uygulamanın yardımcı işlemleriyle birlikte gerçekte ne kadar bellek kullandığını gösterir ve istersen boşta duranları kibarca kapatır.", "Hafif shows how much memory each app really uses, helpers included, and can politely close the idle ones."),
+        "about.version": ("Sürüm %@", "Version %@"),
+    ]
+}

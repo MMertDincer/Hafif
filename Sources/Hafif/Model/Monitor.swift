@@ -1,0 +1,249 @@
+import AppKit
+import Observation
+
+/// One user-facing app with all of its helper processes rolled in.
+struct AppGroup: Identifiable {
+    let id: String              // bundle id, or "pid:<n>" for apps without one
+    let pid: pid_t
+    let name: String
+    let bundleID: String?
+    let bundleURL: URL?
+    var footprint: UInt64 = 0
+    var cpuPercent: Double = 0
+    var processCount: Int = 0
+    var playingAudio = false
+    var usingMic = false
+    var isFrontmost = false
+    var idleSeconds: TimeInterval = 0
+}
+
+struct Warning: Identifiable, Equatable {
+    enum Kind: String { case leak, runaway, swap }
+    let id: String              // dedupe key
+    let kind: Kind
+    let message: String
+    let date: Date
+}
+
+@MainActor
+@Observable
+final class Monitor {
+    private(set) var system = SystemMemorySnapshot()
+    private(set) var groups: [AppGroup] = []
+    private(set) var warnings: [Warning] = []
+
+    /// While the panel is open we sample every 2 s; otherwise every 20 s to stay light.
+    var panelVisible = false { didSet { if panelVisible && !oldValue { sampleNow() } } }
+
+    @ObservationIgnored let settings = Settings.shared
+    @ObservationIgnored var onSample: (() -> Void)?
+
+    // Internal state
+    @ObservationIgnored private var lastCPU: [pid_t: UInt64] = [:]
+    @ObservationIgnored private var lastSampleTime: UInt64 = 0
+    @ObservationIgnored private var lastActive: [pid_t: Date] = [:]
+    @ObservationIgnored private var frontPid: pid_t = 0
+    @ObservationIgnored private var memHistory: [String: [(Date, UInt64)]] = [:]
+    @ObservationIgnored private var cpuHistory: [String: [(Date, Double)]] = [:]
+    @ObservationIgnored private var highCPUSince: [pid_t: Date] = [:]
+    @ObservationIgnored private var warned: [String: Date] = [:]
+    @ObservationIgnored private var loop: Task<Void, Never>?
+
+    private let ownPid = ProcessInfo.processInfo.processIdentifier
+
+    init() {
+        let now = Date()
+        for app in NSWorkspace.shared.runningApplications { lastActive[app.processIdentifier] = now }
+        frontPid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+
+        let nc = NSWorkspace.shared.notificationCenter
+        nc.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated { self?.activated(app) }
+        }
+        nc.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated { if let p = app?.processIdentifier { self?.lastActive[p] = Date() } }
+        }
+    }
+
+    func start() {
+        loop?.cancel()
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                self.sampleNow()
+                let secs: UInt64 = self.panelVisible ? 2 : 20
+                try? await Task.sleep(nanoseconds: secs * 1_000_000_000)
+            }
+        }
+    }
+
+    private func activated(_ app: NSRunningApplication?) {
+        let now = Date()
+        if frontPid != 0 { lastActive[frontPid] = now }
+        frontPid = app?.processIdentifier ?? 0
+        if frontPid != 0 { lastActive[frontPid] = now }
+    }
+
+    func idleSeconds(for pid: pid_t) -> TimeInterval {
+        if pid == frontPid { return 0 }
+        return Date().timeIntervalSince(lastActive[pid] ?? Date())
+    }
+
+    /// Average CPU of an app over the last `window` seconds.
+    func recentCPU(_ id: String, window: TimeInterval = 120) -> Double {
+        let cutoff = Date().addingTimeInterval(-window)
+        let vals = (cpuHistory[id] ?? []).filter { $0.0 >= cutoff }.map(\.1)
+        return vals.isEmpty ? 0 : vals.reduce(0, +) / Double(vals.count)
+    }
+
+    // MARK: Sampling
+
+    func sampleNow() {
+        let now = Date()
+        let nowNs = clock_gettime_nsec_np(CLOCK_MONOTONIC)
+        let wallNs = lastSampleTime == 0 ? 0 : nowNs - lastSampleTime
+        lastSampleTime = nowNs
+
+        system = SystemMemory.snapshot()
+        let procs = ProcInfo.sampleAll()
+        let audio = AudioActivity.current()
+
+        // Regular (Dock) apps are the groups.
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0.processIdentifier != ownPid }
+        var appByPid: [pid_t: NSRunningApplication] = [:]
+        for a in apps { appByPid[a.processIdentifier] = a }
+        let bundlePaths: [(String, pid_t)] = apps.compactMap { a in a.bundleURL.map { ($0.path + "/", a.processIdentifier) } }
+
+        var parent: [pid_t: pid_t] = [:]
+        for p in procs { parent[p.pid] = p.ppid }
+
+        func owner(of p: ProcSample) -> pid_t? {
+            if appByPid[p.pid] != nil { return p.pid }
+            if appByPid[p.responsible] != nil { return p.responsible }
+            var cur = p.ppid, hops = 0
+            while cur > 1 && hops < 12 {
+                if appByPid[cur] != nil { return cur }
+                cur = parent[cur] ?? 0; hops += 1
+            }
+            for (prefix, pid) in bundlePaths where p.path.hasPrefix(prefix) { return pid }
+            return nil
+        }
+
+        var byOwner: [pid_t: AppGroup] = [:]
+        for a in apps {
+            let pid = a.processIdentifier
+            byOwner[pid] = AppGroup(
+                id: a.bundleIdentifier ?? "pid:\(pid)", pid: pid,
+                name: a.localizedName ?? a.bundleURL?.deletingPathExtension().lastPathComponent ?? "?",
+                bundleID: a.bundleIdentifier, bundleURL: a.bundleURL,
+                isFrontmost: pid == frontPid, idleSeconds: idleSeconds(for: pid))
+        }
+
+        var newCPU: [pid_t: UInt64] = [:]
+        var stillHigh = Set<pid_t>()
+        for p in procs {
+            newCPU[p.pid] = p.cpuNanos
+            var cpu = 0.0
+            if wallNs > 0, let prev = lastCPU[p.pid], p.cpuNanos >= prev {
+                cpu = Double(p.cpuNanos - prev) / Double(wallNs) * 100
+            }
+            trackRunaway(p, cpu: cpu, now: now, stillHigh: &stillHigh)
+
+            guard let o = owner(of: p) else { continue }
+            byOwner[o]?.footprint += p.footprint
+            byOwner[o]?.cpuPercent += cpu
+            byOwner[o]?.processCount += 1
+            if audio.output.contains(p.pid) { byOwner[o]?.playingAudio = true }
+            if audio.input.contains(p.pid) { byOwner[o]?.usingMic = true }
+        }
+        lastCPU = newCPU
+        highCPUSince = highCPUSince.filter { stillHigh.contains($0.key) }
+
+        groups = byOwner.values.sorted { $0.footprint > $1.footprint }
+        updateHistories(now: now)
+        checkSwap(now: now)
+        warnings.removeAll { now.timeIntervalSince($0.date) > 3600 }
+        onSample?()
+    }
+
+    private func updateHistories(now: Date) {
+        let live = Set(groups.map(\.id))
+        memHistory = memHistory.filter { live.contains($0.key) }
+        cpuHistory = cpuHistory.filter { live.contains($0.key) }
+
+        for g in groups {
+            var cpu = cpuHistory[g.id] ?? []
+            cpu.append((now, g.cpuPercent))
+            cpu.removeAll { now.timeIntervalSince($0.0) > 300 }
+            cpuHistory[g.id] = cpu
+
+            // Memory history: one point every 30 s, last 40 min.
+            var mem = memHistory[g.id] ?? []
+            if let last = mem.last, now.timeIntervalSince(last.0) < 30 { continue }
+            mem.append((now, g.footprint))
+            mem.removeAll { now.timeIntervalSince($0.0) > 2400 }
+            memHistory[g.id] = mem
+            checkLeak(g, history: mem, now: now)
+        }
+    }
+
+    // MARK: Detectors
+
+    /// Leak = steady, almost straight-line growth for 20+ minutes, of at least 500 MB.
+    private func checkLeak(_ g: AppGroup, history h: [(Date, UInt64)], now: Date) {
+        guard settings.leakAlerts, h.count >= 30, let first = h.first, let last = h.last else { return }
+        let minutes = now.timeIntervalSince(first.0) / 60
+        guard minutes >= 20, last.1 > first.1, last.1 - first.1 >= 500 * 1_048_576 else { return }
+
+        let xs = h.map { $0.0.timeIntervalSince(first.0) }
+        let ys = h.map { Double($0.1) }
+        let n = Double(h.count)
+        let mx = xs.reduce(0, +) / n, my = ys.reduce(0, +) / n
+        var sxy = 0.0, sxx = 0.0, syy = 0.0
+        for i in 0..<h.count {
+            sxy += (xs[i] - mx) * (ys[i] - my)
+            sxx += (xs[i] - mx) * (xs[i] - mx)
+            syy += (ys[i] - my) * (ys[i] - my)
+        }
+        guard sxx > 0, syy > 0 else { return }
+        let r2 = (sxy * sxy) / (sxx * syy)
+        guard sxy > 0, r2 >= 0.9 else { return }
+
+        let grew = L10n.bytes(last.1 - first.1)
+        raise(.leak, key: "leak:\(g.id)", message: t("warn.leak", g.name, Int(minutes), grew), now: now)
+    }
+
+    /// Runaway = one process above 90 % CPU for 3+ minutes.
+    private func trackRunaway(_ p: ProcSample, cpu: Double, now: Date, stillHigh: inout Set<pid_t>) {
+        guard cpu >= 90 else { return }
+        stillHigh.insert(p.pid)
+        let since = highCPUSince[p.pid] ?? now
+        highCPUSince[p.pid] = since
+        let minutes = Int(now.timeIntervalSince(since) / 60)
+        guard settings.runawayAlerts, minutes >= 3 else { return }
+        let name = NSRunningApplication(processIdentifier: p.pid)?.localizedName
+            ?? (p.path as NSString).lastPathComponent
+        raise(.runaway, key: "runaway:\(p.pid)", message: t("warn.runaway", name, minutes, cpu), now: now)
+    }
+
+    private func checkSwap(now: Date) {
+        guard settings.swapAlerts else { return }
+        let limit = UInt64(settings.swapThresholdGB * 1_073_741_824)
+        guard system.swapUsed >= limit else { return }
+        raise(.swap, key: "swap", message: t("warn.swap", L10n.bytes(system.swapUsed)), now: now)
+    }
+
+    /// Shows a warning in the panel and as a notification, at most once an hour per key.
+    private func raise(_ kind: Warning.Kind, key: String, message: String, now: Date) {
+        if let last = warned[key], now.timeIntervalSince(last) < 3600 { return }
+        warned[key] = now
+        warnings.removeAll { $0.id == key }
+        warnings.insert(Warning(id: key, kind: kind, message: message, date: now), at: 0)
+        Notifier.send(title: t("warn.title.\(kind.rawValue)"), body: message)
+        ActivityLog.shared.add(.init(kind: .warning, appName: t("warn.title.\(kind.rawValue)"), detail: message))
+    }
+
+    func dismiss(_ w: Warning) { warnings.removeAll { $0.id == w.id } }
+}

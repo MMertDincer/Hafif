@@ -1,0 +1,14 @@
+HAFİF – Kurulum
+
+1. Hafif.zip dosyasını çift tıklayarak aç.
+2. Çıkan Hafif.app'i Uygulamalar (Applications) klasörüne sürükle.
+3. Hafif'i aç. macOS "geliştirici doğrulanamadı" uyarısı verirse:
+   Sistem Ayarları → Gizlilik ve Güvenlik → en altta "Hafif engellendi" yanındaki
+   "Yine de Aç" düğmesine bas, sonra uygulamayı tekrar aç.
+4. Hafif menü çubuğunda (saatin yanında) bir çip simgesi olarak görünür.
+
+Not: İlk 7 gün hiçbir uygulamayı kapatmaz, sadece neyi kapatacağını kaydeder.
+Kayıtları menüdeki liste simgesinden görebilirsin. İstersen Ayarlar'dan deneme
+haftasını erken bitirebilir ya da otomatik kapatmayı tamamen kapatabilirsin.
+
+Gereksinim: macOS 14 (Sonoma) veya üstü. macOS 26 ve üstünde Liquid Glass görünümü kullanılır.
