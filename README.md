@@ -42,7 +42,7 @@ Hafif, menü çubuğunda yaşayan küçük bir bellek yöneticisi. Her uygulaman
 - **Deneme haftası:** İlk 7 gün hiçbir şeyi kapatmaz, sadece neyi kapatacağını Kayıt'a yazar.
 - **İki görünüm:** macOS 26 ve sonrasında Liquid Glass, öncesinde klasik görünüm.
 - **Türkçe ve İngilizce arayüz.**
-- **Hafif:** ~600 KB, boştayken ~20 MB RAM ve %0 CPU.
+- **Hafif:** ~2 MB indirme, boştayken ~20 MB RAM ve %0 CPU.
 
 ### Kurulum
 
@@ -94,7 +94,7 @@ Hafif is a small memory manager that lives in your menu bar. It shows how much R
 - **Trial week:** For the first 7 days nothing is closed. Hafif only logs what it *would* have closed.
 - **Two designs:** Liquid Glass on macOS 26+, a classic look on earlier versions.
 - **Turkish and English UI.**
-- **Lightweight:** ~600 KB, ~20 MB RAM and 0% CPU when idle.
+- **Lightweight:** ~2 MB download, ~20 MB RAM and 0% CPU when idle.
 
 ### Install
 
