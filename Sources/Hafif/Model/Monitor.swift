@@ -114,21 +114,15 @@ final class Monitor {
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0.processIdentifier != ownPid }
         var appByPid: [pid_t: NSRunningApplication] = [:]
         for a in apps { appByPid[a.processIdentifier] = a }
-        let bundlePaths: [(String, pid_t)] = apps.compactMap { a in a.bundleURL.map { ($0.path + "/", a.processIdentifier) } }
+        let appPids = Set(appByPid.keys)
+        let bundlePaths: [(prefix: String, pid: pid_t)] = apps.compactMap { a in a.bundleURL.map { ($0.path + "/", a.processIdentifier) } }
 
         var parent: [pid_t: pid_t] = [:]
         for p in procs { parent[p.pid] = p.ppid }
 
         func owner(of p: ProcSample) -> pid_t? {
-            if appByPid[p.pid] != nil { return p.pid }
-            if appByPid[p.responsible] != nil { return p.responsible }
-            var cur = p.ppid, hops = 0
-            while cur > 1 && hops < 12 {
-                if appByPid[cur] != nil { return cur }
-                cur = parent[cur] ?? 0; hops += 1
-            }
-            for (prefix, pid) in bundlePaths where p.path.hasPrefix(prefix) { return pid }
-            return nil
+            Grouping.owner(pid: p.pid, responsible: p.responsible, ppid: p.ppid, path: p.path,
+                           appPids: appPids, parent: parent, bundlePaths: bundlePaths)
         }
 
         var byOwner: [pid_t: AppGroup] = [:]
@@ -191,28 +185,11 @@ final class Monitor {
 
     // MARK: Detectors
 
-    /// Leak = steady, almost straight-line growth for 20+ minutes, of at least 500 MB.
     private func checkLeak(_ g: AppGroup, history h: [(Date, UInt64)], now: Date) {
-        guard settings.leakAlerts, h.count >= 30, let first = h.first, let last = h.last else { return }
-        let minutes = now.timeIntervalSince(first.0) / 60
-        guard minutes >= 20, last.1 > first.1, last.1 - first.1 >= 500 * 1_048_576 else { return }
-
-        let xs = h.map { $0.0.timeIntervalSince(first.0) }
-        let ys = h.map { Double($0.1) }
-        let n = Double(h.count)
-        let mx = xs.reduce(0, +) / n, my = ys.reduce(0, +) / n
-        var sxy = 0.0, sxx = 0.0, syy = 0.0
-        for i in 0..<h.count {
-            sxy += (xs[i] - mx) * (ys[i] - my)
-            sxx += (xs[i] - mx) * (xs[i] - mx)
-            syy += (ys[i] - my) * (ys[i] - my)
-        }
-        guard sxx > 0, syy > 0 else { return }
-        let r2 = (sxy * sxy) / (sxx * syy)
-        guard sxy > 0, r2 >= 0.9 else { return }
-
-        let grew = L10n.bytes(last.1 - first.1)
-        raise(.leak, key: "leak:\(g.id)", message: t("warn.leak", g.name, Int(minutes), grew), now: now)
+        guard settings.leakAlerts, let origin = h.first?.0 else { return }
+        let points = h.map { (t: $0.0.timeIntervalSince(origin), bytes: $0.1) }
+        guard let f = LeakDetector.analyze(points, now: now.timeIntervalSince(origin)) else { return }
+        raise(.leak, key: "leak:\(g.id)", message: t("warn.leak", g.name, f.minutes, L10n.bytes(f.grew)), now: now)
     }
 
     /// Runaway = one process above 90 % CPU for 3+ minutes.

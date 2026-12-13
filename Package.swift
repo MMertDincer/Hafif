@@ -13,6 +13,11 @@ let package = Package(
                 .linkedFramework("ServiceManagement"),
                 .linkedFramework("UserNotifications"),
             ]
-        )
+        ),
+        .testTarget(
+            name: "HafifTests",
+            dependencies: ["Hafif"],
+            path: "Tests/HafifTests"
+        ),
     ]
 )

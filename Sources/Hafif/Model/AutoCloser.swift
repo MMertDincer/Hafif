@@ -15,7 +15,7 @@ final class AutoCloser {
     private var lastRun = Date.distantPast
 
     /// Apps that must never be closed automatically, whatever the settings say.
-    static let builtInProtected: Set<String> = [
+    nonisolated static let builtInProtected: Set<String> = [
         "com.apple.finder", "com.apple.dock", "com.apple.systempreferences", "com.apple.SystemSettings",
         "com.apple.loginwindow", "com.apple.ActivityMonitor",
         // Terminals: quitting them kills running jobs and SSH sessions.
@@ -59,17 +59,14 @@ final class AutoCloser {
         return false
     }
 
-    /// Why an app is safe from auto-close right now, or nil if it is a candidate.
-    func shouldClose(_ g: AppGroup) -> Bool {
-        if isProtected(g) || g.isFrontmost || g.playingAudio || g.usingMic { return false }
-        if pending.contains(g.pid) { return false }
-        if let id = g.bundleID, declinedToday[id] != nil { return false }
-        if g.idleSeconds < Double(settings.idleMinutes) * 60 { return false }
-        if g.footprint < UInt64(settings.minMemoryMB) * 1_048_576 { return false }
-        // "Doing a long job": averaged more than 3 % CPU over the last 2 minutes.
-        if monitor.recentCPU(g.id) > 3 { return false }
-        return true
+    func verdict(_ g: AppGroup) -> CloseVerdict {
+        CloseRules.verdict(g, isProtected: isProtected(g), isPending: pending.contains(g.pid),
+                           declinedToday: g.bundleID.map { declinedToday[$0] != nil } ?? false,
+                           idleMinutes: settings.idleMinutes, minMemoryMB: settings.minMemoryMB,
+                           recentCPU: monitor.recentCPU(g.id))
     }
+
+    func shouldClose(_ g: AppGroup) -> Bool { verdict(g) == .close }
 
     /// Asks the app to quit the normal way (same as ⌘Q). If it is still running after 10 s it probably
     /// asked the user about unsaved work, so we leave it alone for the rest of the day.
