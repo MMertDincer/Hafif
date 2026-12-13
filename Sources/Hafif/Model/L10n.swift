@@ -70,7 +70,7 @@ enum L10n {
         "today.none": ("Bugün henüz bir şey kapatılmadı", "Nothing closed today yet"),
         "pause.today": ("Bugün hiçbir şeyi kapatma", "Don't close anything today"),
         "trial.banner": ("Deneme haftası: %d gün kaldı. Sadece kaydediyor, hiçbir şeyi kapatmıyor.", "Trial week: %d days left. Only recording, closing nothing."),
-        "settings": ("Ayarlar…", "Settings…"),
+        "settings": ("Ayarlar", "Settings"),
         "log": ("Kayıt", "Log"),
         "about": ("Hakkında", "About"),
         "quit.app": ("Hafif'ten çık", "Quit Hafif"),

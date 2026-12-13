@@ -154,8 +154,7 @@ struct LogPage: View {
     var body: some View {
         VStack(spacing: 0) {
             PageHeader(title: t("log.title"), page: $page,
-                       trailing: AnyView(Button(t("log.clear")) { log.clear() }
-                           .buttonStyle(.plain).foregroundStyle(.tint).disabled(log.entries.isEmpty)))
+                       trailing: AnyView(PillButton(title: t("log.clear")) { log.clear() }.disabled(log.entries.isEmpty)))
             if log.entries.isEmpty {
                 Spacer()
                 Text(t("log.empty")).foregroundStyle(.secondary)

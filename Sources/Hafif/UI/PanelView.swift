@@ -123,19 +123,7 @@ struct OverviewPage: View {
             HStack {
                 Text(t("top.apps")).font(.subheadline.weight(.semibold))
                 Spacer()
-                Button { page = .apps } label: {
-                    HStack(spacing: 4) {
-                        Text(t("all.apps"))
-                        Image(systemName: "chevron.right").font(.caption2.weight(.bold))
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .contentShape(Capsule())
-                    .surface(cornerRadius: 12)
-                }
-                .buttonStyle(.plain)
+                PillButton(title: t("all.apps"), trailingIcon: "chevron.right") { page = .apps }
             }
             .padding(.horizontal, 4)
             .padding(.top, 2)
@@ -218,10 +206,7 @@ struct Footer: View {
             .surface(cornerRadius: 14)
 
             HStack(spacing: 8) {
-                Button { page = .settings } label: {
-                    Label(t("settings"), systemImage: "gearshape")
-                }
-                .buttonStyle(.plain)
+                PillButton(title: t("settings"), leadingIcon: "gearshape") { page = .settings }
                 Spacer()
                 IconButton(systemName: "list.bullet.clipboard", help: t("log")) { page = .log }
                 IconButton(systemName: "info", help: t("about")) { page = .about }

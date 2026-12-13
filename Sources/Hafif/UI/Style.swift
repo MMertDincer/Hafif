@@ -27,6 +27,28 @@ extension View {
     }
 }
 
+/// Subtle hover feedback for custom buttons: a soft highlight plus a tiny lift, animated.
+struct HoverHighlight<S: Shape>: ViewModifier {
+    let shape: S
+    var scale: CGFloat = 1.06
+    @State private var hovering = false
+    @Environment(\.isEnabled) private var enabled
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(shape.fill(.primary.opacity(hovering && enabled ? 0.12 : 0)).allowsHitTesting(false))
+            .scaleEffect(hovering && enabled ? scale : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hovering)
+            .onHover { hovering = $0 }
+    }
+}
+
+extension View {
+    func hoverHighlight<S: Shape>(_ shape: S, scale: CGFloat = 1.06) -> some View {
+        modifier(HoverHighlight(shape: shape, scale: scale))
+    }
+}
+
 /// Plain icon button used across the panel.
 struct IconButton: View {
     let systemName: String
@@ -41,9 +63,36 @@ struct IconButton: View {
                 .foregroundStyle(tint ?? .primary)
                 .circleControl()
                 .contentShape(Circle())
+                .hoverHighlight(Circle(), scale: 1.1)
         }
         .buttonStyle(.plain)
         .help(help)
+    }
+}
+
+/// Capsule-shaped text button (e.g. "All apps", "Settings").
+struct PillButton: View {
+    let title: String
+    var leadingIcon: String? = nil
+    var trailingIcon: String? = nil
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let leadingIcon { Image(systemName: leadingIcon) }
+                Text(title)
+                if let trailingIcon { Image(systemName: trailingIcon).font(.caption2.weight(.bold)) }
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 6)
+            .contentShape(Capsule())
+            .surface(cornerRadius: 14)
+            .hoverHighlight(Capsule(), scale: 1.04)
+        }
+        .buttonStyle(.plain)
     }
 }
 
