@@ -80,7 +80,7 @@ enum L10n {
         // Tooltips
         "tip.quit": ("%@ uygulamasını kapat (⌘Q gibi, zorlamadan)", "Quit %@ (like ⌘Q, never forced)"),
         "tip.restart": ("%@ uygulamasını kapatıp yeniden aç, belleği boşaltır", "Quit and reopen %@ to free its memory"),
-        "tip.log": ("Kayıt: neler kapatıldı ya da kapatılırdı", "Log: what was or would be closed"),
+        "tip.log": ("Kayıt", "Log"),
         "tip.power": ("Hafif'ten çık (izleme durur)", "Quit Hafif (stops monitoring)"),
         "tip.back.overview": ("Genel Bakış'a dön", "Back to Overview"),
 
