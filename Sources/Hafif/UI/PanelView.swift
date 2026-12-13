@@ -158,11 +158,11 @@ struct AppList: View {
         let list = limit.map { Array(monitor.groups.prefix($0)) } ?? monitor.groups
         let maxBytes = Double(max(monitor.groups.first?.footprint ?? 1, monitor.backgroundTotal))
         VStack(spacing: 2) {
+            BackgroundSection(monitor: monitor, maxBytes: maxBytes)
+            Divider().padding(.horizontal, 8).opacity(0.6)
             ForEach(list) { g in
                 AppRow(group: g, maxBytes: maxBytes, closer: closer, cpu: monitor.recentCPU(g.id))
             }
-            Divider().padding(.horizontal, 8).opacity(0.6)
-            BackgroundSection(monitor: monitor, maxBytes: max(maxBytes, Double(monitor.backgroundTotal)))
         }
         .padding(6)
         .surface(cornerRadius: 16)

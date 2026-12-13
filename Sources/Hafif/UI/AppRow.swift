@@ -106,12 +106,26 @@ struct BackgroundSection: View {
     let monitor: Monitor
     let maxBytes: Double
     @State private var expanded = false
+    @State private var chevronDown = false
+    @State private var rowsVisible = false
     @State private var hovering = false
+
+    /// The menu bar window can't animate its own size, so the layout change itself must be instant;
+    /// only things that don't move (chevron, rows fading in place) are animated.
+    private func toggle() {
+        var tx = Transaction()
+        tx.disablesAnimations = true
+        withTransaction(tx) { expanded.toggle(); rowsVisible = false }
+        withAnimation(.snappy(duration: 0.22)) { chevronDown = expanded }
+        if expanded {
+            DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.2)) { rowsVisible = true } }
+        }
+    }
 
     var body: some View {
         let s = monitor.system
         VStack(spacing: 2) {
-            Button { withAnimation(.snappy(duration: 0.25)) { expanded.toggle() } } label: {
+            Button { toggle() } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "gearshape.2.fill")
                         .font(.system(size: 14))
@@ -124,7 +138,7 @@ struct BackgroundSection: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(.secondary)
-                                .rotationEffect(.degrees(expanded ? 90 : 0))
+                                .rotationEffect(.degrees(chevronDown ? 90 : 0))
                         }
                         Text(t("bg.subtitle")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
@@ -157,7 +171,7 @@ struct BackgroundSection: View {
                     if rest > 0 { subRow(t("bg.more"), t("bg.more.sub"), rest) }
                 }
                 .padding(.leading, 40)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .opacity(rowsVisible ? 1 : 0)
             }
         }
     }
