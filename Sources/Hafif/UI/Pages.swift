@@ -30,6 +30,9 @@ struct SettingsPage: View {
                             .labelsHidden().fixedSize()
                         }
                         toggle(t("set.percent"), $s.showPercentInMenuBar)
+                        if s.showPercentInMenuBar {
+                            toggle(t("set.percent.color"), $s.colorPercent)
+                        }
                         row(t("set.login")) {
                             Toggle("", isOn: $launchAtLogin).labelsHidden()
                                 .onChange(of: launchAtLogin) { _, on in

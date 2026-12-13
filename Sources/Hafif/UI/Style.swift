@@ -184,6 +184,13 @@ extension MemoryPressure {
         case .critical: .red
         }
     }
+    var nsColor: NSColor {
+        switch self {
+        case .normal: .systemGreen
+        case .warning: .systemOrange
+        case .critical: .systemRed
+        }
+    }
     var label: String {
         switch self {
         case .normal: t("pressure.normal")

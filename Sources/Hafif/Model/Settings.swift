@@ -30,6 +30,8 @@ final class Settings {
     var swapAlerts: Bool { didSet { d.set(swapAlerts, forKey: "swapAlerts") } }
     var swapThresholdGB: Double { didSet { d.set(swapThresholdGB, forKey: "swapThresholdGB") } }
     var showPercentInMenuBar: Bool { didSet { d.set(showPercentInMenuBar, forKey: "showPercent") } }
+    /// Tint the menu bar percentage green / orange / red by memory pressure.
+    var colorPercent: Bool { didSet { d.set(colorPercent, forKey: "colorPercent") } }
     var pausedDay: Date? { didSet { d.set(pausedDay, forKey: "pausedDay") } }
     var trialEndedEarly: Bool { didSet { d.set(trialEndedEarly, forKey: "trialEndedEarly") } }
     let installDate: Date
@@ -49,6 +51,7 @@ final class Settings {
             "swapAlerts": true,
             "swapThresholdGB": 3.0,
             "showPercent": true,
+            "colorPercent": false,
             "trialEndedEarly": false,
         ])
         language = AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .system
@@ -64,6 +67,7 @@ final class Settings {
         swapAlerts = d.bool(forKey: "swapAlerts")
         swapThresholdGB = d.double(forKey: "swapThresholdGB")
         showPercentInMenuBar = d.bool(forKey: "showPercent")
+        colorPercent = d.bool(forKey: "colorPercent")
         pausedDay = d.object(forKey: "pausedDay") as? Date
         trialEndedEarly = d.bool(forKey: "trialEndedEarly")
 

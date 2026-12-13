@@ -124,6 +124,7 @@ enum L10n {
         "set.design.auto": ("Otomatik (Liquid Glass)", "Automatic (Liquid Glass)"),
         "set.design.classic": ("Klasik", "Classic"),
         "set.design.note": ("Liquid Glass macOS 26 ve sonrasında kullanılır.", "Liquid Glass is used on macOS 26 and later."),
+        "set.percent.color": ("Yüzdeyi bellek baskısı rengiyle göster", "Color the percentage by memory pressure"),
         "set.percent": ("Menü çubuğunda yüzdeyi göster", "Show percentage in menu bar"),
         "set.login": ("Girişte başlat", "Launch at login"),
         "set.autoclose": ("Otomatik kapatma", "Auto-close"),

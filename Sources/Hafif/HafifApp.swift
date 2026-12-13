@@ -66,13 +66,21 @@ struct HafifApp: App {
 
 struct MenuBarLabel: View {
     let monitor: Monitor
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let s = monitor.system
-        HStack(spacing: 3) {
-            Image(nsImage: MenuBarIcon.image(fraction: s.usedFraction))
-            if Settings.shared.showPercentInMenuBar {
-                Text(L10n.percent(s.usedFraction)).monospacedDigit()
+        if Settings.shared.showPercentInMenuBar && Settings.shared.colorPercent {
+            // Menu bar labels drop text colors and show only one image, so icon and colored
+            // percentage are drawn together into a single image.
+            Image(nsImage: MenuBarIcon.coloredLabel(fraction: s.usedFraction, text: L10n.percent(s.usedFraction),
+                                                    color: s.pressure.nsColor, dark: scheme == .dark))
+        } else {
+            HStack(spacing: 3) {
+                Image(nsImage: MenuBarIcon.image(fraction: s.usedFraction))
+                if Settings.shared.showPercentInMenuBar {
+                    Text(L10n.percent(s.usedFraction)).monospacedDigit()
+                }
             }
         }
     }
@@ -82,6 +90,35 @@ struct MenuBarLabel: View {
 /// Drawn as a template image so macOS tints it correctly in light/dark menu bars.
 enum MenuBarIcon {
     private static var cache: (Int, NSImage)?
+    private static var labelCache: (String, NSImage)?
+
+    static func coloredLabel(fraction: Double, text: String, color: NSColor, dark: Bool) -> NSImage {
+        let key = "\(Int((fraction * 40).rounded()))|\(text)|\(color)|\(dark)"
+        if let c = labelCache, c.0 == key { return c.1 }
+
+        let icon = image(fraction: fraction)
+        let ink: NSColor = dark ? .white : .black
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        let str = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+        let ts = str.size()
+        let gap: CGFloat = 4
+        let size = NSSize(width: 18 + gap + ceil(ts.width), height: 18)
+        let img = NSImage(size: size, flipped: false) { _ in
+            // Tint the template icon with the menu bar's text color.
+            let tinted = NSImage(size: icon.size, flipped: false) { r in
+                icon.draw(in: r)
+                ink.set()
+                r.fill(using: .sourceAtop)
+                return true
+            }
+            tinted.draw(in: NSRect(x: 0, y: 0, width: 18, height: 18))
+            str.draw(at: NSPoint(x: 18 + gap, y: (18 - ts.height) / 2))
+            return true
+        }
+        img.isTemplate = false
+        labelCache = (key, img)
+        return img
+    }
 
     static func image(fraction: Double) -> NSImage {
         let step = Int((min(max(fraction, 0), 1) * 40).rounded())   // 2.5 % steps; avoids redrawing every sample
