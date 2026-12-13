@@ -37,6 +37,7 @@ enum L10n {
         "pressure.normal": ("Bellek baskısı normal", "Memory pressure normal"),
         "pressure.warning": ("Bellek baskısı yüksek", "Memory pressure elevated"),
         "pressure.critical": ("Bellek baskısı kritik", "Memory pressure critical"),
+        "used.total": ("/ %@ kullanımda", "of %@ in use"),
         "used.of": ("%@ / %@ kullanımda", "%@ of %@ in use"),
         "swap": ("Takas: %@", "Swap: %@"),
         "compressed": ("Sıkıştırılmış: %@", "Compressed: %@"),

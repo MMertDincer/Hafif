@@ -20,13 +20,14 @@ struct PanelView: View {
                 }
             }
             .padding(12)
-            .frame(maxHeight: .infinity, alignment: .top)
+            .frame(maxHeight: page == .overview ? nil : .infinity, alignment: .top)
 
             if page == .overview || page == .apps {
                 Footer(page: $page)
             }
         }
-        .frame(width: 360, height: 560)
+        .frame(width: 360, height: page == .overview ? nil : 560)
+        .fixedSize(horizontal: false, vertical: page == .overview)
         .onAppear { monitor.panelVisible = true }
         .onDisappear { monitor.panelVisible = false; page = .overview }
         .environment(\.locale, L10n.locale)
@@ -73,9 +74,14 @@ struct MemoryCard: View {
                     Circle().fill(s.pressure.color).frame(width: 8, height: 8)
                     Text(s.pressure.label).font(.subheadline.weight(.semibold))
                 }
-                Text(t("used.of", L10n.bytes(s.used), L10n.bytes(s.total)))
-                    .font(.title3.weight(.semibold))
-                    .monospacedDigit()
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(L10n.bytes(s.used))
+                        .font(.system(size: 24, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                    Text(t("used.total", L10n.bytes(s.total)))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 HStack(spacing: 10) {
                     Text(t("swap", L10n.bytes(s.swapUsed)))
                     Text(t("compressed", L10n.bytes(s.compressed)))
@@ -119,18 +125,21 @@ struct OverviewPage: View {
             }
 
             HStack {
-                Text(t("top.apps")).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text(t("top.apps")).font(.subheadline.weight(.semibold))
                 Spacer()
                 Button { page = .apps } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: "square.grid.2x2")
+                    HStack(spacing: 4) {
                         Text(t("all.apps"))
-                        Image(systemName: "chevron.right").font(.caption2)
+                        Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                     }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .contentShape(Capsule())
+                    .surface(cornerRadius: 12)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.tint)
-                .font(.subheadline)
             }
             .padding(.horizontal, 4)
             .padding(.top, 2)
@@ -182,33 +191,35 @@ struct Footer: View {
     private var log: ActivityLog { .shared }
 
     var body: some View {
-        VStack(spacing: 8) {
-            if settings.inTrial && settings.autoClose {
-                HStack(spacing: 6) {
-                    Image(systemName: "hourglass").foregroundStyle(.tint)
-                    Text(t("trial.banner", settings.trialDaysLeft)).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+        VStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
+                if settings.inTrial && settings.autoClose {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "hourglass").foregroundStyle(.blue).frame(width: 16)
+                        Text(t("trial.banner", settings.trialDaysLeft)).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles").foregroundStyle(.green).frame(width: 16)
+                    let today = log.todayClosed
+                    Text(today.count == 0 ? t("today.none") : t("today.stats", today.count, L10n.bytes(today.bytes)))
+                }
+                Divider()
+                HStack(spacing: 8) {
+                    Image(systemName: "pause.circle").frame(width: 16)
+                    Text(t("pause.today"))
+                    Spacer()
+                    Toggle("", isOn: Binding(get: { settings.pausedToday }, set: { settings.pausedToday = $0 }))
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                }
+                .disabled(!settings.autoClose)
             }
-
-            HStack(spacing: 6) {
-                Image(systemName: "sparkles").foregroundStyle(.secondary)
-                let today = log.todayClosed
-                Text(today.count == 0 ? t("today.none") : t("today.stats", today.count, L10n.bytes(today.bytes)))
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer()
-            }
-
-            Toggle(isOn: Binding(get: { settings.pausedToday }, set: { settings.pausedToday = $0 })) {
-                Label(t("pause.today"), systemImage: "pause.circle").font(.callout)
-            }
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .disabled(!settings.autoClose)
-
-            Divider().padding(.vertical, 2)
+            .font(.caption)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .surface(cornerRadius: 14)
 
             HStack(spacing: 8) {
                 Button { page = .settings } label: {
@@ -221,8 +232,8 @@ struct Footer: View {
                 IconButton(systemName: "power", help: t("quit.app")) { NSApp.terminate(nil) }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 10)
+        .padding(.horizontal, 12)
+        .padding(.top, 2)
         .padding(.bottom, 12)
     }
 }
