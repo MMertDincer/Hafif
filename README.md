@@ -29,11 +29,11 @@ Hafif, menü çubuğunda yaşayan küçük bir bellek yöneticisi. Her uygulaman
 
 - **Gerçek bellek kullanımı:** Chrome sekmeleri, Safari WebContent, Electron yardımcıları gibi alt işlemler sahibi olan uygulamanın satırında toplanır.
 - **Sistem ve arka plan:** Kernel (wired), Compressed bellek ve arka plan işlemleri ayrı bir bölümde gösterilir. Bunlar sadece bilgi içindir, kapatılamaz.
-- **Uyarılar:**
+- **Uyarılar** (sadece bildirim gönderir, hiçbir şeyi kapatmaz):
   - **Memory leak:** 20 dakikadan uzun süre durmadan 500 MB+ büyüyen uygulama.
   - **Runaway process:** 3 dakikadan uzun süre %90+ CPU kullanan işlem.
   - **Yüksek swap:** RAM dolunca diske yazılan bellek, belirlediğin eşiği geçince.
-- **Kibar otomatik kapatma:** Boşta kalan uygulamalar ⌘Q ile kapatılır gibi kapatılır, asla zorla kapatılmaz. "Kaydet?" diye soran uygulamadan Hafif geri çekilir ve o gün tekrar denemez.
+- **Kibar otomatik kapatma:** Varsayılan olarak **1 saat** boyunca kullanılmayan uygulamalar (Ayarlar'dan 15 dakika ile 8 saat arası seçilebilir) ⌘Q ile kapatılır gibi kapatılır, asla zorla kapatılmaz. "Kaydet?" diye soran uygulamadan Hafif geri çekilir ve o gün tekrar denemez.
 - **Dokunulmayanlar:**
   - Öndeki uygulama.
   - Ses çalan ya da mikrofon kullanan uygulamalar.
@@ -81,11 +81,11 @@ Hafif is a small memory manager that lives in your menu bar. It shows how much R
 
 - **Real memory per app:** Chrome tabs, Safari WebContent, Electron helpers and other child processes are counted under the app that owns them.
 - **System & background:** Kernel (wired), compressed memory and background processes get their own section. It is informational only and can't be closed.
-- **Alerts:**
+- **Alerts** (notifications only, nothing is closed):
   - **Memory leak:** an app that keeps growing by 500 MB+ for over 20 minutes.
   - **Runaway process:** a process using 90%+ CPU for over 3 minutes.
   - **High swap:** memory written to disk when RAM is full goes above your threshold.
-- **Polite auto-close:** Idle apps are quit the normal way, like ⌘Q, and never force-quit. If an app asks "Save changes?", Hafif backs off and doesn't retry that day.
+- **Polite auto-close:** Apps unused for **1 hour** by default (adjustable from 15 minutes to 8 hours in Settings) are quit the normal way, like ⌘Q, and never force-quit. If an app asks "Save changes?", Hafif backs off and doesn't retry that day.
 - **Never touched:**
   - The frontmost app.
   - Apps playing audio or using the microphone.
