@@ -49,11 +49,72 @@ extension View {
     }
 }
 
+/// Where a tooltip bubble appears relative to its button.
+enum TipPlacement { case above, aboveTrailing, below }
+
+/// Custom tooltip: SwiftUI's `.help()` does not show inside menu bar panels, so we draw our own bubble
+/// after the pointer rests on the control for half a second.
+struct Tooltip: ViewModifier {
+    let text: String
+    var placement: TipPlacement = .above
+    @State private var visible = false
+    @State private var pending: DispatchWorkItem?
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: alignment) {
+                if visible && !text.isEmpty {
+                    Text(text)
+                        .font(.caption)
+                        .foregroundStyle(.primary)
+                        .fixedSize()
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.primary.opacity(0.12), lineWidth: 0.5))
+                        .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+                        .alignmentGuide(VerticalAlignment.top) { d in placement == .below ? -34 : d.height + 6 }
+                        .alignmentGuide(VerticalAlignment.bottom) { d in d[.top] - 6 }
+                        .alignmentGuide(VerticalAlignment.center) { d in d[.top] - 6 }
+                        .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                        .allowsHitTesting(false)
+                }
+            }
+            .zIndex(visible ? 10 : 0)
+            .onHover { inside in
+                pending?.cancel()
+                if inside {
+                    let work = DispatchWorkItem { withAnimation(.easeOut(duration: 0.15)) { visible = true } }
+                    pending = work
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+                } else {
+                    withAnimation(.easeOut(duration: 0.1)) { visible = false }
+                }
+            }
+            .onDisappear { pending?.cancel(); visible = false }
+    }
+
+    private var alignment: Alignment {
+        switch placement {
+        case .above: .top
+        case .aboveTrailing: .topTrailing
+        case .below: .topLeading
+        }
+    }
+}
+
+extension View {
+    func tooltip(_ text: String, placement: TipPlacement = .above) -> some View {
+        modifier(Tooltip(text: text, placement: placement))
+    }
+}
+
 /// Plain icon button used across the panel.
 struct IconButton: View {
     let systemName: String
     var tint: Color? = nil
     var help: String = ""
+    var tip: TipPlacement = .above
     let action: () -> Void
 
     var body: some View {
@@ -66,7 +127,7 @@ struct IconButton: View {
                 .hoverHighlight(Circle(), scale: 1.1)
         }
         .buttonStyle(.plain)
-        .help(help)
+        .tooltip(help, placement: tip)
     }
 }
 

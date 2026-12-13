@@ -46,7 +46,7 @@ struct PageHeader: View {
         ZStack {
             Text(title).font(.headline)
             HStack {
-                IconButton(systemName: "chevron.left", help: t(back == .overview ? "overview" : "back")) { page = back }
+                IconButton(systemName: "chevron.left", help: t(back == .overview ? "tip.back.overview" : "back"), tip: .below) { page = back }
                 Spacer()
                 if let trailing { trailing }
             }
@@ -208,9 +208,9 @@ struct Footer: View {
             HStack(spacing: 8) {
                 PillButton(title: t("settings"), leadingIcon: "gearshape") { page = .settings }
                 Spacer()
-                IconButton(systemName: "list.bullet.clipboard", help: t("log")) { page = .log }
-                IconButton(systemName: "info", help: t("about")) { page = .about }
-                IconButton(systemName: "power", help: t("quit.app")) { NSApp.terminate(nil) }
+                IconButton(systemName: "list.bullet.clipboard", help: t("tip.log"), tip: .aboveTrailing) { page = .log }
+                IconButton(systemName: "info", help: t("about"), tip: .aboveTrailing) { page = .about }
+                IconButton(systemName: "power", help: t("tip.power"), tip: .aboveTrailing) { NSApp.terminate(nil) }
             }
         }
         .padding(.horizontal, 12)

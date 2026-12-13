@@ -65,6 +65,13 @@ enum L10n {
         "action.never": ("Bunu asla kapatma", "Never close this"),
         "action.allow": ("Otomatik kapatılabilir", "Allow auto-close"),
 
+        // Tooltips
+        "tip.quit": ("%@ uygulamasını kapat (⌘Q gibi, zorlamadan)", "Quit %@ (like ⌘Q, never forced)"),
+        "tip.restart": ("%@ uygulamasını kapatıp yeniden aç, belleği boşaltır", "Quit and reopen %@ to free its memory"),
+        "tip.log": ("Kayıt: neler kapatıldı ya da kapatılırdı", "Log: what was or would be closed"),
+        "tip.power": ("Hafif'ten çık (izleme durur)", "Quit Hafif (stops monitoring)"),
+        "tip.back.overview": ("Genel Bakış'a dön", "Back to Overview"),
+
         // Footer
         "today.stats": ("Bugün: %d kapatıldı, %@ boşaltıldı", "Today: %d closed, %@ freed"),
         "today.none": ("Bugün henüz bir şey kapatılmadı", "Nothing closed today yet"),

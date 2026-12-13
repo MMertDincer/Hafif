@@ -23,10 +23,10 @@ struct AppRow: View {
 
             if hovering {
                 HStack(spacing: 6) {
-                    IconButton(systemName: "arrow.clockwise", help: t("action.restart")) {
+                    IconButton(systemName: "arrow.clockwise", help: t("tip.restart", group.name), tip: .aboveTrailing) {
                         closer.quit(group, manual: true, relaunch: true)
                     }
-                    IconButton(systemName: "xmark", help: t("action.quit")) {
+                    IconButton(systemName: "xmark", help: t("tip.quit", group.name), tip: .aboveTrailing) {
                         closer.quit(group, manual: true)
                     }
                 }
@@ -49,7 +49,6 @@ struct AppRow: View {
         )
         .contentShape(Rectangle())
         .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hovering = h } }
-        .help(t("processes", group.processCount))
         .contextMenu {
             Button(t("action.quit")) { closer.quit(group, manual: true) }
             Button(t("action.restart")) { closer.quit(group, manual: true, relaunch: true) }
