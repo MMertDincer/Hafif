@@ -114,7 +114,7 @@ enum L10n {
         "set.trial.end": ("Deneme haftasını şimdi bitir", "End trial week now"),
         "set.trial.left": ("Deneme haftası: %d gün kaldı", "Trial week: %d days left"),
         "set.trial.over": ("Deneme haftası bitti, otomatik kapatma etkin.", "Trial is over; auto-close is active."),
-        "set.protect.note": ("Ses çalan, mikrofon kullanan, işlemci kullanan, kaydedilmemiş belgesi olan ya da aşağıdaki listede bulunan uygulamalara dokunulmaz. Uygulamalar asla zorla kapatılmaz.", "Apps playing audio, using the mic, doing work, with unsaved documents, or on the list below are left alone. Apps are never force-quit."),
+        "set.protect.note": ("Ses çalan, mikrofon kullanan, işlemci kullanan ya da aşağıdaki listede bulunan uygulamalara dokunulmaz. Uygulamalar asla zorla kapatılmaz: kaydedilmemiş belge için \"Kaydet?\" diye sorarsa Hafif geri çekilir ve o gün tekrar denemez.", "Apps playing audio, using the mic, doing work, or on the list below are left alone. Apps are never force-quit: if one asks \"Save changes?\", Hafif backs off and won't retry that day."),
         "set.excluded": ("Asla kapatılmayanlar", "Never closed"),
         "set.excluded.empty": ("Liste boş. Bir uygulamaya sağ tıklayıp ekleyebilirsin.", "Empty. Right-click an app to add it."),
         "set.alerts": ("Uyarılar", "Alerts"),

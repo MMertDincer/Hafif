@@ -33,7 +33,7 @@ final class Monitor {
     private(set) var warnings: [Warning] = []
 
     /// While the panel is open we sample every 2 s; otherwise every 20 s to stay light.
-    var panelVisible = false { didSet { if panelVisible && !oldValue { sampleNow() } } }
+    var panelVisible = false { didSet { if panelVisible != oldValue { start() } } }
 
     @ObservationIgnored let settings = Settings.shared
     @ObservationIgnored var onSample: (() -> Void)?
