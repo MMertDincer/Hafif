@@ -178,11 +178,9 @@ struct AboutPage: View {
     var body: some View {
         VStack(spacing: 14) {
             PageHeader(title: t("about"), page: $page)
-            Image(systemName: "memorychip.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(.tint)
-                .padding(18)
-                .surface(cornerRadius: 22)
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 96, height: 96)
             Text("Hafif").font(.title.weight(.semibold))
             Text(t("about.version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"))
                 .foregroundStyle(.secondary)
