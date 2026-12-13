@@ -5,7 +5,7 @@ HAFİF – Kurulum
 3. Hafif'i aç. macOS "geliştirici doğrulanamadı" uyarısı verirse:
    Sistem Ayarları → Gizlilik ve Güvenlik → en altta "Hafif engellendi" yanındaki
    "Yine de Aç" düğmesine bas, sonra uygulamayı tekrar aç.
-4. Hafif menü çubuğunda (saatin yanında) bir çip simgesi olarak görünür.
+4. Hafif menü çubuğunda (saatin yanında) halka içinde yaprak simgesi olarak görünür.
 
 Not: İlk 7 gün hiçbir uygulamayı kapatmaz, sadece neyi kapatacağını kaydeder.
 Kayıtları menüdeki liste simgesinden görebilirsin. İstersen Ayarlar'dan deneme
