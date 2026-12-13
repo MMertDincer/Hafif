@@ -23,6 +23,13 @@ struct AppRow: View {
 
             if hovering {
                 HStack(spacing: 6) {
+                    if let id = group.bundleID, !AutoCloser.builtInProtected.contains(id) {
+                        let never = Settings.shared.isExcluded(id)
+                        IconButton(systemName: never ? "lock.fill" : "lock.open", help: t(never ? "tip.allow" : "tip.never"),
+                                   tip: .aboveTrailing) {
+                            Settings.shared.toggleExcluded(id)
+                        }
+                    }
                     IconButton(systemName: "arrow.clockwise", help: t("tip.restart", group.name), tip: .aboveTrailing) {
                         closer.quit(group, manual: true, relaunch: true)
                     }

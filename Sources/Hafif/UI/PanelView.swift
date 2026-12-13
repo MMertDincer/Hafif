@@ -37,7 +37,7 @@ struct PanelView: View {
             guard let w = note.object as? NSWindow, w.className.contains("MenuBarExtra") else { return }
             hoverGeneration += 1
         }
-        .onDisappear { monitor.panelVisible = false; page = .overview }
+        .onDisappear { monitor.panelVisible = false; page = .overview; PanelFocus.panelClosed() }
         .environment(\.locale, L10n.locale)
     }
 }

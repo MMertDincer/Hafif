@@ -50,8 +50,8 @@ struct SettingsPage: View {
                                 }
                                 .labelsHidden().fixedSize()
                             }
-                            row(t("set.minmem", s.minMemoryMB)) {
-                                Stepper("", value: $s.minMemoryMB, in: 0...4000, step: 100).labelsHidden()
+                            row(t("set.minmem")) {
+                                NumberStepper(value: $s.minMemoryMB, range: 0...64_000, step: 100)
                             }
                             toggle(t("set.pressure"), $s.onlyUnderPressure)
                             if s.inTrial {
@@ -63,7 +63,7 @@ struct SettingsPage: View {
                         .disabled(!s.autoClose)
                     }
 
-                    section(t("set.excluded")) {
+                    section(t("set.excluded"), accessory: AnyView(AddExcludedMenu())) {
                         if s.excluded.isEmpty {
                             Text(t("set.excluded.empty")).foregroundStyle(.secondary)
                         }
@@ -79,8 +79,9 @@ struct SettingsPage: View {
                         toggle(t("set.alert.leak"), $s.leakAlerts)
                         toggle(t("set.alert.runaway"), $s.runawayAlerts)
                         toggle(t("set.alert.swap"), $s.swapAlerts)
-                        row(t("set.swap.threshold", s.swapThresholdGB)) {
-                            Stepper("", value: $s.swapThresholdGB, in: 1...20, step: 1).labelsHidden()
+                        row(t("set.swap.threshold"), note: t("set.swap.note")) {
+                            NumberStepper(value: Binding(get: { Int(s.swapThresholdGB) }, set: { s.swapThresholdGB = Double($0) }),
+                                          range: 1...128, step: 1)
                         }
                         .disabled(!s.swapAlerts)
                     }
@@ -92,13 +93,22 @@ struct SettingsPage: View {
             }
             .scrollIndicators(.never)
         }
+        // The menu bar panel is key but Hafif isn't the active app, so typed keys would go to the app
+        // in front. Activate while Settings (which has text fields) is open; PanelView gives focus back.
+        .onAppear { PanelFocus.activate() }
     }
 
     // MARK: building blocks
 
-    private func section<C: View>(_ title: String, footer: String? = nil, @ViewBuilder content: () -> C) -> some View {
+    private func section<C: View>(_ title: String, footer: String? = nil, accessory: AnyView? = nil,
+                                  @ViewBuilder content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline.weight(.semibold)).padding(.leading, 4)
+            HStack {
+                Text(title).font(.subheadline.weight(.semibold))
+                Spacer()
+                if let accessory { accessory }
+            }
+            .padding(.horizontal, 4)
             VStack(alignment: .leading, spacing: 0) {
                 _VariadicView.Tree(DividedLayout()) { content() }
             }
@@ -133,6 +143,115 @@ struct SettingsPage: View {
     private func appName(for bundleID: String) -> String {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+    }
+}
+
+/// A number you can both type and nudge with the arrows. Typed values are clamped to `range`.
+struct NumberStepper: View {
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    let step: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            TextField("", value: Binding(get: { value }, set: { value = min(max($0, range.lowerBound), range.upperBound) }),
+                      format: .number.grouping(.never))
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 58)
+            Stepper("", value: $value, in: range, step: step).labelsHidden()
+        }
+    }
+}
+
+/// "+" next to the "Never closed" title: pick a running app, or any app from disk.
+struct AddExcludedMenu: View {
+    private var settings: Settings { .shared }
+
+    private var candidates: [NSRunningApplication] {
+        var seen = Set<String>()
+        return NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }
+            .filter { app in
+                guard let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier,
+                      !AutoCloser.builtInProtected.contains(id), !settings.isExcluded(id) else { return false }
+                return seen.insert(id).inserted
+            }
+            .sorted { ($0.localizedName ?? "") .localizedCompare($1.localizedName ?? "") == .orderedAscending }
+    }
+
+    var body: some View {
+        Menu {
+            Section(t("set.excluded.running")) {
+                let apps = candidates
+                if apps.isEmpty { Text(t("set.excluded.none")) }
+                ForEach(apps, id: \.processIdentifier) { app in
+                    Button {
+                        if let id = app.bundleIdentifier { settings.toggleExcluded(id) }
+                    } label: {
+                        if let icon = app.icon {
+                            Image(nsImage: Self.small(icon))
+                        }
+                        Text(app.localizedName ?? app.bundleIdentifier ?? "?")
+                    }
+                }
+            }
+            Divider()
+            Button(t("set.excluded.other")) { chooseFromDisk() }
+        } label: {
+            Image(systemName: "plus").font(.system(size: 11, weight: .bold))
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .circleControl()
+        .hoverHighlight(Circle(), scale: 1.1)
+        .tooltip(t("set.excluded.add"), placement: .aboveTrailing)
+        .fixedSize()
+    }
+
+    private static func small(_ img: NSImage) -> NSImage {
+        let copy = img.copy() as! NSImage
+        copy.size = NSSize(width: 16, height: 16)
+        return copy
+    }
+
+    private func chooseFromDisk() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = true
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        PanelFocus.keepActive = true
+        NSApp.activate(ignoringOtherApps: true)
+        panel.begin { resp in
+            PanelFocus.keepActive = false
+            guard resp == .OK else { return }
+            for url in panel.urls {
+                if let id = Bundle(url: url)?.bundleIdentifier, !Settings.shared.isExcluded(id) {
+                    Settings.shared.toggleExcluded(id)
+                }
+            }
+        }
+    }
+}
+
+/// Activates Hafif while the panel needs the keyboard, then hands focus back to the previous app.
+@MainActor
+enum PanelFocus {
+    private static var activatedByUs = false
+    /// Set while an Open panel is up, so closing the menu bar panel doesn't hide it.
+    static var keepActive = false
+
+    static func activate() {
+        // NSApp.isActive can already read true for the menu bar panel while another app keeps the keyboard.
+        activatedByUs = true
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    static func panelClosed() {
+        guard activatedByUs, !keepActive else { return }
+        activatedByUs = false
+        NSApp.hide(nil)
     }
 }
 
