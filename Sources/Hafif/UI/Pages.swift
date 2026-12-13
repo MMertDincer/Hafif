@@ -63,21 +63,20 @@ struct SettingsPage: View {
                         .disabled(!s.autoClose)
                     }
 
-                    section(t("set.excluded"), accessory: AnyView(AddExcludedMenu())) {
+                    section(t("set.excluded")) {
                         if s.excluded.isEmpty {
                             Text(t("set.excluded.empty")).foregroundStyle(.secondary)
                         }
                         ForEach(s.excluded, id: \.self) { id in
                             row(appName(for: id)) {
-                                Button { s.toggleExcluded(id) } label: { Image(systemName: "minus.circle.fill") }
-                                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                                IconButton(systemName: "xmark", help: t("tip.remove"), tip: .aboveTrailing) { s.toggleExcluded(id) }
                             }
                         }
                     }
 
                     section(t("set.alerts")) {
-                        toggle(t("set.alert.leak"), $s.leakAlerts)
-                        toggle(t("set.alert.runaway"), $s.runawayAlerts)
+                        row(t("set.alert.leak"), note: t("set.alert.leak.note")) { Toggle("", isOn: $s.leakAlerts).labelsHidden() }
+                        row(t("set.alert.runaway"), note: t("set.alert.runaway.note")) { Toggle("", isOn: $s.runawayAlerts).labelsHidden() }
                         toggle(t("set.alert.swap"), $s.swapAlerts)
                         row(t("set.swap.threshold"), note: t("set.swap.note")) {
                             NumberStepper(value: Binding(get: { Int(s.swapThresholdGB) }, set: { s.swapThresholdGB = Double($0) }),
@@ -164,83 +163,10 @@ struct NumberStepper: View {
     }
 }
 
-/// "+" next to the "Never closed" title: pick a running app, or any app from disk.
-struct AddExcludedMenu: View {
-    private var settings: Settings { .shared }
-
-    private var candidates: [NSRunningApplication] {
-        var seen = Set<String>()
-        return NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular }
-            .filter { app in
-                guard let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier,
-                      !AutoCloser.builtInProtected.contains(id), !settings.isExcluded(id) else { return false }
-                return seen.insert(id).inserted
-            }
-            .sorted { ($0.localizedName ?? "") .localizedCompare($1.localizedName ?? "") == .orderedAscending }
-    }
-
-    var body: some View {
-        Menu {
-            Section(t("set.excluded.running")) {
-                let apps = candidates
-                if apps.isEmpty { Text(t("set.excluded.none")) }
-                ForEach(apps, id: \.processIdentifier) { app in
-                    Button {
-                        if let id = app.bundleIdentifier { settings.toggleExcluded(id) }
-                    } label: {
-                        if let icon = app.icon {
-                            Image(nsImage: Self.small(icon))
-                        }
-                        Text(app.localizedName ?? app.bundleIdentifier ?? "?")
-                    }
-                }
-            }
-            Divider()
-            Button(t("set.excluded.other")) { chooseFromDisk() }
-        } label: {
-            Image(systemName: "plus").font(.system(size: 11, weight: .bold))
-        }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .circleControl()
-        .hoverHighlight(Circle(), scale: 1.1)
-        .tooltip(t("set.excluded.add"), placement: .aboveTrailing)
-        .fixedSize()
-    }
-
-    private static func small(_ img: NSImage) -> NSImage {
-        let copy = img.copy() as! NSImage
-        copy.size = NSSize(width: 16, height: 16)
-        return copy
-    }
-
-    private func chooseFromDisk() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.applicationBundle]
-        panel.allowsMultipleSelection = true
-        panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        PanelFocus.keepActive = true
-        NSApp.activate(ignoringOtherApps: true)
-        panel.begin { resp in
-            PanelFocus.keepActive = false
-            guard resp == .OK else { return }
-            for url in panel.urls {
-                if let id = Bundle(url: url)?.bundleIdentifier, !Settings.shared.isExcluded(id) {
-                    Settings.shared.toggleExcluded(id)
-                }
-            }
-        }
-    }
-}
-
 /// Activates Hafif while the panel needs the keyboard, then hands focus back to the previous app.
 @MainActor
 enum PanelFocus {
     private static var activatedByUs = false
-    /// Set while an Open panel is up, so closing the menu bar panel doesn't hide it.
-    static var keepActive = false
 
     static func activate() {
         // NSApp.isActive can already read true for the menu bar panel while another app keeps the keyboard.
@@ -249,7 +175,7 @@ enum PanelFocus {
     }
 
     static func panelClosed() {
-        guard activatedByUs, !keepActive else { return }
+        guard activatedByUs else { return }
         activatedByUs = false
         NSApp.hide(nil)
     }
